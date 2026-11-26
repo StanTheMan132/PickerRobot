@@ -15,7 +15,9 @@ class IOBackend(Protocol):
     def names(self) -> set[str]: ...
     def read(self, name: str) -> bool: ...
     def write(self, name: str, value: bool) -> None: ...
-    def run(self, step: Callable[[], None], cycletime_ms: int) -> None: ...
+    def run(self, step: Callable[[], None], cycletime_ms: int, cleanup: Callable[[], None] | None = None) -> None:
+        """Call ``step`` every cycle until stopped; ``cleanup`` runs while outputs can still be written."""
+        ...
     def stop(self) -> None: ...
 
 
@@ -41,11 +43,15 @@ class MemoryBackend:
         """Test helper: what a sensor or button would do."""
         self.write(name, value)
 
-    def run(self, step: Callable[[], None], cycletime_ms: int) -> None:
+    def run(self, step: Callable[[], None], cycletime_ms: int, cleanup: Callable[[], None] | None = None) -> None:
         self._running = True
-        while self._running:
-            step()
-            time.sleep(cycletime_ms / 1000)
+        try:
+            while self._running:
+                step()
+                time.sleep(cycletime_ms / 1000)
+        finally:
+            if cleanup:
+                cleanup()
 
     def stop(self) -> None:
         self._running = False
@@ -73,10 +79,17 @@ class RevPiBackend:
     def write(self, name: str, value: bool) -> None:
         self._rpi.io[name].value = bool(value)
 
-    def run(self, step: Callable[[], None], cycletime_ms: int) -> None:
-        self._rpi.handlesignalend()
+    def run(self, step: Callable[[], None], cycletime_ms: int, cleanup: Callable[[], None] | None = None) -> None:
+        # handlesignalend: on SIGINT/SIGTERM RevPiModIO runs cleanup, writes the
+        # outputs one last time and ends the cycleloop.
+        self._rpi.handlesignalend(cleanup)
         try:
             self._rpi.cycleloop(lambda ct: step(), cycletime=cycletime_ms)
+        except BaseException:
+            if cleanup:
+                cleanup()
+                self._rpi.writeprocimg()
+            raise
         finally:
             self._rpi.exit()
 

@@ -48,3 +48,16 @@ def test_repo_io_map_loads():
     assert len(inputs) == 13
     assert len(outputs) == 11
     assert inputs["estop_ok"] == "I_1"
+
+
+def test_backend_run_calls_cleanup_before_returning():
+    be = MemoryBackend(["O_1"])
+    calls = []
+
+    def step():
+        be.write("O_1", True)
+        be.stop()
+
+    be.run(step, 1, cleanup=lambda: (calls.append("cleanup"), be.write("O_1", False)))
+    assert calls == ["cleanup"]
+    assert be.read("O_1") is False
