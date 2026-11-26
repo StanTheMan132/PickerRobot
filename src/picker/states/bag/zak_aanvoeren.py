@@ -11,6 +11,7 @@ class ZakAanvoeren(State):
         ctx.bag_reject = False
         ctx.bag_ready = False
         ctx.bag_filled = False
+        ctx.bag_has_parts = False
         ctx.devices.bagger.feed(True)  # TODO: eject/tear off a rejected half-filled bag first
 
     def do(self, ctx, t):

@@ -22,9 +22,15 @@ def sm(clock):
     return build_main_machine(clock)
 
 
+def follow_plate(ctx):
+    """Plate sensor follows the tilt output: tilted -> not level."""
+    ctx.signals._backend.set_input(io("plate_level"), not ctx.signals.get_out("tilt"))
+
+
 def tick(sm, ctx, clock, n=1):
     for _ in range(n):
         sm.tick(ctx)
+        follow_plate(ctx)
         clock.now += DT
 
 
@@ -186,7 +192,7 @@ def test_estop_in_gestopt_goes_noodstop(sm, world, clock, backend):
 def test_stop_then_start_rehomes(sm, world, clock):
     to_running(sm, world, clock)
     press(sm, world, clock, "stop")
-    assert world.bag_reject
+    assert not world.bag_reject  # nothing tilted into the bag yet
     press(sm, world, clock, "start")
     assert sm.current.name == "HOMEN"
 

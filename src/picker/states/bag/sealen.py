@@ -11,6 +11,7 @@ class Sealen(State):
 
     def entry(self, ctx):
         ctx.bag_filled = False
+        ctx.bag_has_parts = False  # complete and counted: no longer "the current bag"
         ctx.devices.bagger.seal(True)
 
     def do(self, ctx, t):

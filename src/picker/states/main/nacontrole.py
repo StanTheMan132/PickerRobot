@@ -1,5 +1,6 @@
 from picker.engine import State
 
+from .picklijst import shortage
 from .wacht_op_vision import poll_scan, request_scan
 
 MAX_RECOVERY = 2
@@ -23,7 +24,7 @@ class Nacontrole(State):
         if count == target:
             return "KIEPEN"
         if count < target:
-            return "BIJVOEREN"
+            return shortage(ctx, count)
         if ctx.h < MAX_RECOVERY:
             ctx.h += 1
             return "VERSPREIDEN"

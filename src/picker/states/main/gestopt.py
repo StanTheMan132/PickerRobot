@@ -9,7 +9,7 @@ class Gestopt(State):
     targets = frozenset({"HOMEN"})
 
     def entry(self, ctx):
-        ctx.devices.safe_off()
+        ctx.devices.stop_main()  # bag module finishes what it is doing (e.g. sealing)
         abort_current_bag(ctx)
 
     def do(self, ctx, t):

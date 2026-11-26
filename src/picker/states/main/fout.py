@@ -14,7 +14,7 @@ class Fout(State):
         # TODO: show ctx.fault on the HMI
 
     def do(self, ctx, t):
-        if ctx.cmd.reset:
+        if ctx.cmd.reset and not (ctx.fault and ctx.fault.still_active(ctx)):
             ctx.fault = None
             return "HOMEN"
         return None

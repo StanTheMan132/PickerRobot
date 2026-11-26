@@ -6,7 +6,7 @@ class Noodstop(State):
     """E-stop pressed. Hardware already cut power and air; software mirrors it."""
 
     name = "NOODSTOP"
-    targets = frozenset({"HOMEN"})
+    targets = frozenset({"HOMEN", "FOUT"})
 
     def entry(self, ctx):
         ctx.devices.safe_off()
@@ -14,5 +14,5 @@ class Noodstop(State):
 
     def do(self, ctx, t):
         if ctx.signals.inp("estop_ok") and ctx.cmd.reset:
-            return "HOMEN"
+            return "FOUT" if ctx.fault else "HOMEN"
         return None

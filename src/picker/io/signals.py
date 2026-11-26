@@ -29,6 +29,13 @@ class Signals:
         self._inputs = dict(inputs)
         self._outputs = dict(outputs)
 
+    def require(self, inputs, outputs) -> None:
+        """Fail with one error listing every required logical name that is not mapped."""
+        missing = [f"input '{n}'" for n in inputs if n not in self._inputs]
+        missing += [f"output '{n}'" for n in outputs if n not in self._outputs]
+        if missing:
+            raise IOMapError(f"io_map is missing logical names: {', '.join(missing)}")
+
     def inp(self, name: str) -> bool:
         return self._backend.read(self._inputs[name])
 

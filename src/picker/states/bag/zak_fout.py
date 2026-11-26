@@ -2,7 +2,8 @@ from picker.engine import State
 
 
 class ZakFout(State):
-    """A fault is active. Leaves on reset once the main machine cleared the fault."""
+    """A fault is active. Leaves as soon as the main machine has cleared it (a level,
+    not the reset edge, so the tick order of the two machines does not matter)."""
 
     name = "ZAK_FOUT"
     targets = frozenset({"ZAK_AANVOEREN"})
@@ -12,6 +13,6 @@ class ZakFout(State):
         ctx.bag_filled = False
 
     def do(self, ctx, t):
-        if ctx.cmd.reset and ctx.fault is None:
+        if ctx.fault is None:
             return "ZAK_AANVOEREN"
         return None

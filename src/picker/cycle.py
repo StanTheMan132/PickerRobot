@@ -21,7 +21,9 @@ class Cycle:
         self._prev = now
 
         if sig.inp("axis_fault") and self.ctx.fault is None:
-            self.ctx.raise_fault("AXIS_FAULT", "stepper driver reports a fault")
+            self.ctx.raise_fault(
+                "AXIS_FAULT", "stepper driver reports a fault", active=lambda c: c.signals.inp("axis_fault")
+            )
 
         for m in self.machines:
             m.tick(self.ctx)

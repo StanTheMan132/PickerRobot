@@ -9,7 +9,7 @@ from pathlib import Path
 from .config import load_config
 from .context import Context
 from .cycle import Cycle
-from .devices import Devices
+from .devices import REQUIRED_INPUTS, REQUIRED_OUTPUTS, Devices
 from .io.backend import IOBackend, RevPiBackend
 from .io.signals import Signals, load_io_map
 from .log import setup_logging
@@ -38,6 +38,7 @@ def build(config_path: str | Path = DEFAULT_CONFIG, backend: IOBackend | None = 
     if backend is None:
         backend = RevPiBackend(cfg.procimg, cfg.configrsc)
     signals = Signals(backend, inputs, outputs)
+    signals.require(REQUIRED_INPUTS, REQUIRED_OUTPUTS)
     devices = Devices.create(signals)
     ctx = Context(
         config=cfg,
