@@ -12,7 +12,6 @@ host = "192.168.0.20"
 port = 5000
 timeout_s = 5.0
 
-# Until there is an HMI: which recipe to run and how many bags (N).
+# Until there is an HMI: which recipe to load.
 [run]
 recipe = "example"
-sets = 1

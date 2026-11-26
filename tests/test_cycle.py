@@ -1,7 +1,7 @@
 from conftest import io
 
 from picker.cycle import Cycle
-from picker.states.checks import BAG_CHECKS, MAIN_CHECKS, estop_active
+from picker.states.checks import BAG_CHECKS, MACHINE_CHECKS, VISION_CHECKS, estop_active
 
 
 def test_held_button_gives_one_command(ctx, backend):
@@ -54,5 +54,6 @@ def test_estop_active_when_contact_open(ctx, backend):
 
 
 def test_check_priority_order():
-    assert [c.target for c in MAIN_CHECKS] == ["NOODSTOP", "FOUT", "GESTOPT"]
-    assert [c.target for c in BAG_CHECKS] == ["ZAK_NOODSTOP", "ZAK_FOUT", "ZAK_AANVOEREN"]
+    assert [c.target for c in MACHINE_CHECKS] == ["NOODSTOP", "FOUT"]
+    assert [c.target for c in BAG_CHECKS] == ["ZAK_NOODSTOP", "ZAK_FOUT"]
+    assert [c.target for c in VISION_CHECKS] == ["VISION_WACHT"]

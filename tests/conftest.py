@@ -57,5 +57,4 @@ def ctx(backend, vision):
         devices=Devices.create(signals),
         vision=vision,
         recipe=recipe,
-        sets_total=cfg.run.sets,
     )

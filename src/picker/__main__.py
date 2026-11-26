@@ -14,8 +14,9 @@ from .io.backend import IOBackend, RevPiBackend
 from .io.signals import Signals, load_io_map
 from .log import setup_logging
 from .recipes import load_recipe
-from .states.bag import build_bag_machine
-from .states.main import build_main_machine
+from .states.bag import build_bag
+from .states.machine import build_machine
+from .states.vision import build_vision
 from .vision import StubVisionClient
 
 log = logging.getLogger("picker")
@@ -46,9 +47,8 @@ def build(config_path: str | Path = DEFAULT_CONFIG, backend: IOBackend | None = 
         devices=devices,
         vision=vision,
         recipe=recipe,
-        sets_total=cfg.run.sets,
     )
-    cycle = Cycle(ctx, [build_main_machine(), build_bag_machine()])
+    cycle = Cycle(ctx, [build_machine(), build_vision(), build_bag()])
     return cycle, backend, ctx
 
 
@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> None:
     config_path = Path(argv[0]) if argv else DEFAULT_CONFIG
     cfg = load_config(config_path)
     setup_logging(cfg.log_level, cfg.root / "logs" / "picker.log" if cfg.mode == "revpi" else None)
-    log.info("starting in %s mode, recipe %s, %d bag(s)", cfg.mode, cfg.run.recipe, cfg.run.sets)
+    log.info("starting in %s mode, recipe %s", cfg.mode, cfg.run.recipe)
 
     cycle, backend, ctx = build(config_path)
     try:

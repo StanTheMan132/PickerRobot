@@ -1,7 +1,8 @@
-"""Bag machine: feed, open, wait for filling, seal (spec 5.4).
+"""Bag module skeleton: runs next to the main machine in the same cycle.
 
-Runs in the same cycle as the main machine. Hand-off flags in Context:
-``bag_ready`` (set/cleared here) and ``bag_filled`` (set by main, cleared here).
+    ZAK_WACHT  (TODO: feed, open, fill, seal states)
+    any --E-stop--> ZAK_NOODSTOP --reset [contact ok]--> ZAK_WACHT (or ZAK_FOUT if a fault is active)
+    any --fault--> ZAK_FOUT --fault cleared--> ZAK_WACHT
 """
 
 import time
@@ -9,15 +10,12 @@ import time
 from picker.engine import StateMachine
 from picker.states.checks import BAG_CHECKS
 
-from .sealen import Sealen
-from .wacht_op_vulling import WachtOpVulling
-from .zak_aanvoeren import ZakAanvoeren
-from .zak_fout import ZakFout
-from .zak_noodstop import ZakNoodstop
-from .zak_openen import ZakOpenen
+from .fout import ZakFout
+from .noodstop import ZakNoodstop
+from .wacht import ZakWacht
 
-STATES = [ZakAanvoeren, ZakOpenen, WachtOpVulling, Sealen, ZakNoodstop, ZakFout]
+STATES = [ZakWacht, ZakNoodstop, ZakFout]
 
 
-def build_bag_machine(clock=time.monotonic) -> StateMachine:
-    return StateMachine("bag", [cls() for cls in STATES], "ZAK_AANVOEREN", BAG_CHECKS, clock)
+def build_bag(clock=time.monotonic) -> StateMachine:
+    return StateMachine("bag", [cls() for cls in STATES], "ZAK_WACHT", BAG_CHECKS, clock)

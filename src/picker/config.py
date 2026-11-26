@@ -22,7 +22,6 @@ class VisionConfig:
 @dataclass(frozen=True)
 class RunConfig:
     recipe: str
-    sets: int
 
 
 @dataclass(frozen=True)
@@ -52,9 +51,6 @@ def load_config(path: str | Path) -> MachineConfig:
     if v.get("kind") not in ("stub", "tcp"):
         raise ConfigError(f"{path}: vision.kind must be 'stub' or 'tcp', got {v.get('kind')!r}")
     r = d.get("run", {})
-    sets = r.get("sets")
-    if not isinstance(sets, int) or sets < 1:
-        raise ConfigError(f"{path}: run.sets must be an integer >= 1, got {sets!r}")
 
     def resolve(p: str | None) -> str | None:
         if mode != "sim" or not p:
@@ -73,6 +69,6 @@ def load_config(path: str | Path) -> MachineConfig:
             port=int(v.get("port", 0)),
             timeout_s=float(v.get("timeout_s", 5.0)),
         ),
-        run=RunConfig(recipe=str(r.get("recipe", "example")), sets=sets),
+        run=RunConfig(recipe=str(r.get("recipe", "example"))),
         root=root,
     )

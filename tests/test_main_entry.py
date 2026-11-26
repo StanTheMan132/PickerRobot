@@ -14,7 +14,7 @@ def test_build_with_memory_backend():
         cycle.step()
     assert backend is be
     assert ctx.recipe.name == "example"
-    assert ctx.sets_total == 1
+    assert [m.name for m in cycle.machines] == ["machine", "vision", "bag"]
     # E-stop contact open in an all-False I/O table -> main machine in NOODSTOP
     assert cycle.machines[0].current.name == "NOODSTOP"
     assert be.read(io("light_red"))

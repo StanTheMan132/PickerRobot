@@ -22,8 +22,6 @@ REQUIRED_OUTPUTS = (
     "magnet", "vibrate", "tilt", "valve_z", "valve_blow", "valve_seal", "bag_feed",
     "axis_home", "light_red", "light_yellow", "light_green",
 )
-# Outputs owned by the main machine; the bag module keeps its own on a normal stop.
-MAIN_OUTPUTS = ("magnet", "vibrate", "tilt", "valve_z", "axis_home")
 
 
 @dataclass
@@ -46,11 +44,5 @@ class Devices:
             self.signals.out(name, False)
         self.light.show(red=True, yellow=False, green=False)
 
-    def stop_main(self) -> None:
-        """Normal stop: main-machine outputs off, bag module untouched, yellow light."""
-        for name in MAIN_OUTPUTS:
-            self.signals.out(name, False)
-        self.light.show(red=False, yellow=True, green=False)
 
-
-__all__ = ["MAIN_OUTPUTS", "REQUIRED_INPUTS", "REQUIRED_OUTPUTS", "Bagger", "Devices", "Gantry", "Gripper", "Plate", "StackLight", "ZAxis"]
+__all__ = ["REQUIRED_INPUTS", "REQUIRED_OUTPUTS", "Bagger", "Devices", "Gantry", "Gripper", "Plate", "StackLight", "ZAxis"]

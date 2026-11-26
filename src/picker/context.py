@@ -1,6 +1,6 @@
-"""Shared data for both state machines.
+"""Shared data for all state machines (machine, vision, bag).
 
-Everything a parent state would hold in a nested state machine lives here.
+Machines talk to each other only through fields here.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from typing import Any, Callable
 
 from .config import MachineConfig
 from .io.signals import Signals
-from .recipes import Recipe, RecipeItem
+from .recipes import Recipe
 
 log = logging.getLogger("picker.context")
 
@@ -43,25 +43,13 @@ class Context:
     devices: Any  # picker.devices.Devices
     vision: Any  # picker.vision.VisionClient
     recipe: Recipe
-    sets_total: int  # N: bags to make
-    sets_done: int = 0  # n: bags finished
-    part_index: int = 0  # current recipe item
-    h: int = 0  # recovery rounds for the current part type
-    s: int = 0  # shortage (re-feed) rounds for the current part type
-    picklist: list = field(default_factory=list)
-    request_id: int | None = None
-    last_scan: Any = None  # picker.vision.ScanResult
     fault: Fault | None = None
     cmd: Commands = field(default_factory=Commands)
-    # main <-> bag machine hand-off (see spec 5.4)
-    bag_ready: bool = False
-    bag_filled: bool = False
-    bag_reject: bool = False
-    bag_has_parts: bool = False  # something was tilted into the current bag
-
-    @property
-    def item(self) -> RecipeItem:
-        return self.recipe.items[self.part_index]
+    # vision module hand-off: set scan_request to a profile, read last_scan when done
+    scan_request: str | None = None
+    request_id: int | None = None
+    last_scan: Any = None  # picker.vision.ScanResult
+    # TODO: add the data your states share here (current part type, counters, bag flags, ...)
 
     def raise_fault(self, code: str, message: str = "", active: Callable[[Any], bool] | None = None) -> None:
         """Set a fault. The first fault wins until it is reset."""
@@ -70,18 +58,3 @@ class Context:
             return
         self.fault = Fault(code, message, active)
         log.error("FAULT %s: %s", code, message)
-
-
-def abort_current_bag(ctx: Context) -> None:
-    """Restart the current bag from the first part type (stop/fault/E-stop).
-
-    Finished bags stay counted. A bag that already holds parts is rejected;
-    an empty open bag is kept.
-    """
-    ctx.picklist = []
-    ctx.h = 0
-    ctx.s = 0
-    ctx.part_index = 0
-    ctx.last_scan = None
-    ctx.request_id = None
-    ctx.bag_reject = ctx.bag_has_parts

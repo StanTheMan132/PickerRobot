@@ -15,7 +15,6 @@ port = 1
 timeout_s = 5.0
 [run]
 recipe = "example"
-sets = 1
 """
 
 
@@ -31,7 +30,7 @@ def test_repo_machine_config_loads():
     cfg = load_config("config/machine.toml")
     assert cfg.mode == "sim"
     assert cfg.cycletime_ms == 50
-    assert cfg.run.sets >= 1
+    assert cfg.run.recipe == "example"
     assert cfg.vision.kind == "stub"
 
 
@@ -48,11 +47,6 @@ def test_bad_mode_raises(tmp_path):
 def test_bad_vision_kind_raises(tmp_path):
     with pytest.raises(ConfigError, match="kind"):
         load_config(write(tmp_path, GOOD.replace('kind = "stub"', 'kind = "x"')))
-
-
-def test_sets_zero_raises(tmp_path):
-    with pytest.raises(ConfigError, match="sets"):
-        load_config(write(tmp_path, GOOD.replace("sets = 1", "sets = 0")))
 
 
 def test_revpi_mode_ignores_sim_paths(tmp_path):
