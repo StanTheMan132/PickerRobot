@@ -1,0 +1,31 @@
+# Logical signal name -> piCtory I/O name (RevPi DIO defaults I_1..I_14 / O_1..O_14).
+# State and device code only uses the names on the left.
+# Placeholder wiring: update when the electrical schematic is final.
+
+[inputs]
+estop_ok = "I_1"      # E-stop safety relay feedback, True = OK
+start_btn = "I_2"
+stop_btn = "I_3"
+reset_btn = "I_4"
+endstop_x = "I_5"
+endstop_y = "I_6"
+axis_x_ready = "I_7"  # stepper driver X in position
+axis_y_ready = "I_8"  # stepper driver Y in position
+axis_fault = "I_9"    # any stepper driver fault
+z_up = "I_10"
+z_down = "I_11"
+plate_level = "I_12"
+bag_present = "I_13"
+
+[outputs]
+magnet = "O_1"
+vibrate = "O_2"
+tilt = "O_3"
+valve_z = "O_4"
+valve_blow = "O_5"
+valve_seal = "O_6"
+bag_feed = "O_7"
+axis_home = "O_8"
+light_red = "O_9"
+light_yellow = "O_10"
+light_green = "O_11"

@@ -1,0 +1,18 @@
+# "sim": RevPi Commander simulator on the dev laptop (uses procimg + configrsc below)
+# "revpi": the real Revolution Pi (uses /dev/piControl0 and the installed piCtory config)
+mode = "sim"
+procimg = "pictory/sim.img"
+configrsc = "pictory/sim.rsc"
+cycletime_ms = 50
+log_level = "INFO"
+
+[vision]
+kind = "stub"          # "stub" or "tcp"
+host = "192.168.0.20"
+port = 5000
+timeout_s = 5.0
+
+# Until there is an HMI: which recipe to run and how many bags (N).
+[run]
+recipe = "example"
+sets = 1
