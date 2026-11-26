@@ -8,6 +8,7 @@ from picker.devices import Devices
 from picker.io.backend import MemoryBackend
 from picker.io.signals import Signals, load_io_map
 from picker.recipes import load_recipe
+from picker.vision import StubVisionClient
 
 ROOT = Path(__file__).resolve().parent.parent
 INPUTS, OUTPUTS = load_io_map(ROOT / "config" / "io_map.toml")
@@ -41,7 +42,12 @@ def backend():
 
 
 @pytest.fixture
-def ctx(backend):
+def vision(clock):
+    return StubVisionClient(clock, delay_s=0.1)
+
+
+@pytest.fixture
+def ctx(backend, vision):
     cfg = load_config(ROOT / "config" / "machine.toml")
     signals = Signals(backend, INPUTS, OUTPUTS)
     recipe = load_recipe(ROOT / "config" / "recipes" / "example.json")
@@ -49,7 +55,7 @@ def ctx(backend):
         config=cfg,
         signals=signals,
         devices=Devices.create(signals),
-        vision=None,
+        vision=vision,
         recipe=recipe,
         sets_total=cfg.run.sets,
     )
