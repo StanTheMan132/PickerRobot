@@ -33,3 +33,6 @@ logs/
 .idea/
 Thumbs.db
 desktop.ini
+
+# Superpowers execution workspace
+.superpowers/
