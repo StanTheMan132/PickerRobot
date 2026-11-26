@@ -1,0 +1,35 @@
+# Claude / docs / status / ADRs — not part of the code repo
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+docs/
+adr/
+ADR*/
+*.status.md
+STATUS.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Simulator process image and logs
+*.img
+*.procimg
+logs/
+*.log
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
