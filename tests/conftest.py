@@ -4,6 +4,7 @@ import pytest
 
 from picker.config import load_config
 from picker.context import Context
+from picker.devices import Devices
 from picker.io.backend import MemoryBackend
 from picker.io.signals import Signals, load_io_map
 from picker.recipes import load_recipe
@@ -47,7 +48,7 @@ def ctx(backend):
     return Context(
         config=cfg,
         signals=signals,
-        devices=None,
+        devices=Devices.create(signals),
         vision=None,
         recipe=recipe,
         sets_total=cfg.run.sets,
