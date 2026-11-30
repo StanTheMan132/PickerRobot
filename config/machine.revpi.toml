@@ -1,0 +1,16 @@
+# Config for the real Revolution Pi.
+# Uses /dev/piControl0 and the piCtory config installed on the RevPi.
+# The laptop/simulator uses config/machine.toml instead.
+mode = "revpi"
+cycletime_ms = 50
+log_level = "INFO"
+
+[vision]
+kind = "stub"          # "stub" or "tcp"; switch to "tcp" once the vision link exists
+host = "192.168.0.20"
+port = 5000
+timeout_s = 5.0
+
+# Until there is an HMI: which recipe to load.
+[run]
+recipe = "example"
