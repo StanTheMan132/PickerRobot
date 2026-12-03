@@ -1,169 +1,223 @@
-"""Test: kan de stappenmotor een bepaalde afstand naar links of naar rechts?
+"""Test: stappenmotor heen draaien, wachten, terug draaien, positie vasthouden.
 
-Gebruik (op de RevPi):
+Starten (op de RevPi):
 
-    python -m picker.stepper links 200             200 stappen naar links
-    python -m picker.stepper rechts 200            200 stappen naar rechts
-    python -m picker.stepper heen-en-terug 400     400 naar links, dan 400 terug naar rechts
+    python3 -m picker.stepper          in een terminal (vanuit de map src)
+    start_stepper.py                   als startprogramma in RevPi Commander
 
-Afstand in millimeters in plaats van stappen (stappen per mm hangt af van de
-DIP-switches van de driver en de overbrenging):
+Alles wat je kunt instellen (rondjes, richting, wachttijd, snelheid,
+aansluitingen) staat in instellingen.py.
 
-    python -m picker.stepper links 10 --mm --stappen-per-mm 8
-
-Gaat de motor de verkeerde kant op? Voeg --links-omdraaien toe.
-
-Met de CL57Y: sluit ALM aan op een ingang en geef die op met --alarm-ingang
-(I_9 heet "axis_fault" in config/io_map.toml). De test stopt dan zodra de
-driver meldt dat de motor zijn positie niet haalt.
-
-Tegen de RevPi Commander-simulator:
-
-    python -m picker.stepper links 20 --procimg pictory/sim.img --rsc pictory/sim.rsc
-
-Bedrading: de RevPi-uitgangen geven 24 V. Kijk in de handleiding van de driver
-of PUL/DIR/ENA 24 V aankunnen. Houd de noodstop binnen handbereik.
+Wat het script doet, van boven naar beneden (zie main() onderaan):
+    1. Verbinding maken met de RevPi en de aansluitingen controleren.
+    2. Aftellen van 3 naar 1, zodat je nog kunt annuleren.
+    3. Driver aanzetten en controleren dat hij geen alarm geeft.
+    4. HEEN draaien.
+    5. WACHTTIJD seconden stilstaan (driver blijft aan, motor houdt positie).
+    6. TERUG draaien, de andere kant op.
+    7. Positie vasthouden tot je op Enter drukt (of tot het PLC-programma stopt).
+    8. Driver uitzetten. Dit gebeurt ook altijd bij een fout of Ctrl+C.
 """
 
 from __future__ import annotations
 
-import argparse
+import signal
+import sys
 import time
 
+from . import instellingen as cfg
 from .driver import DriverAlarm, RevPiPins, StepperDriver
 
 
-def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(
-        prog="python -m picker.stepper",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
+# =============================================================================
+#  REKENEN EN TEKST
+# =============================================================================
+
+def rounds_to_pulses(rounds: float) -> int:
+    """Reken rondjes om naar pulsen. Bijv. 2 rondjes x 400 = 800 pulsen."""
+    return round(rounds * cfg.PULSEN_PER_RONDJE)
+
+
+def as_text(pulses: int) -> str:
+    """Bijv. '800 pulsen (2.00 rondjes)' voor in de meldingen."""
+    return f"{pulses} pulsen ({pulses / cfg.PULSEN_PER_RONDJE:.2f} rondjes)"
+
+
+def other_side(side: str) -> str:
+    """'links' wordt 'rechts' en andersom."""
+    return "rechts" if side == "links" else "links"
+
+
+def check_settings() -> None:
+    """Stop met een duidelijke melding als er iets vreemds in instellingen.py staat."""
+    if cfg.HEEN_RICHTING not in ("links", "rechts"):
+        raise SystemExit(f'HEEN_RICHTING moet "links" of "rechts" zijn, niet {cfg.HEEN_RICHTING!r}.')
+    if cfg.HEEN_RONDJES <= 0:
+        raise SystemExit("HEEN_RONDJES moet groter zijn dan 0.")
+    if cfg.TERUG_RONDJES < 0 or cfg.WACHTTIJD < 0:
+        raise SystemExit("TERUG_RONDJES en WACHTTIJD mogen niet negatief zijn.")
+
+
+# =============================================================================
+#  STAP 1: VERBINDING EN MOTOR
+# =============================================================================
+
+def connect_to_revpi() -> RevPiPins:
+    """Maak verbinding met de RevPi en controleer of alle ingestelde klemmen bestaan."""
+    print("Verbinden met de RevPi ...")
+    pins = RevPiPins()
+    used = [cfg.STEP_UITGANG, cfg.DIR_UITGANG, cfg.ENABLE_UITGANG, cfg.ALARM_INGANG, cfg.STOP_INGANG]
+    pins.check(*[name for name in used if name])
+    print(f"    STEP={cfg.STEP_UITGANG}  DIR={cfg.DIR_UITGANG}  ENABLE={cfg.ENABLE_UITGANG or '-'}  "
+          f"ALARM={cfg.ALARM_INGANG or '-'}  STOP={cfg.STOP_INGANG or '-'}")
+    print(f"    {cfg.PULSEN_PER_RONDJE} pulsen = 1 rondje, snelheid {cfg.SNELHEID} pulsen/s")
+    return pins
+
+
+def make_motor(pins: RevPiPins) -> StepperDriver:
+    """Maak de motor met alle waarden uit instellingen.py."""
+    return StepperDriver(
+        pins,
+        step=cfg.STEP_UITGANG,
+        direction=cfg.DIR_UITGANG,
+        enable=cfg.ENABLE_UITGANG,
+        enable_inverted=not cfg.DRIVER_AAN_ALS_ENABLE_AAN,
+        alarm_input=cfg.ALARM_INGANG,
+        alarm_level=cfg.ALARM_ALS_INGANG_AAN,
+        left_is_dir_high=cfg.LINKS_IS_DIR_AAN,
+        pulse_s=cfg.PULS_LENGTE_MS / 1000,
     )
-    # Wat moet de test doen?
-    p.add_argument("richting", choices=["links", "rechts", "heen-en-terug"], help="welke kant op")
-    p.add_argument("afstand", type=float, help="hoeveel stappen (of mm met --mm)")
-    p.add_argument("--mm", action="store_true", help="afstand is in millimeters in plaats van stappen")
-    p.add_argument("--stappen-per-mm", type=float, help="nodig bij --mm")
-    p.add_argument("--snelheid", type=float, default=20.0, help="stappen per seconde (standaard 20, max ~50)")
-    p.add_argument("--links-omdraaien", action="store_true", help="links en rechts omwisselen")
-
-    # Aansluitingen op de RevPi (standaard de vrije uitgangen uit config/io_map.toml)
-    p.add_argument("--step", default="O_12", help="uitgang voor STEP/PUL (standaard O_12)")
-    p.add_argument("--dir", default="O_13", help="uitgang voor DIR (standaard O_13)")
-    p.add_argument("--enable", default="O_14", help="uitgang voor ENA (standaard O_14), lege tekst = niet aangesloten")
-    p.add_argument("--enable-omgekeerd", action="store_true", help="driver staat aan als ENA-uitgang UIT is")
-    p.add_argument("--alarm-ingang", help="ingang waar ALM van de driver op zit, bijv. I_9")
-    p.add_argument("--alarm-laag", action="store_true", help="alarm = ingang UIT (in plaats van AAN)")
-    p.add_argument("--stop-ingang", help="ingang die de beweging stopt, bijv. eindschakelaar I_5")
-    p.add_argument("--puls-ms", type=float, default=10.0, help="hoe lang een stappuls aan is (standaard 10 ms)")
-
-    # Simulator in plaats van echte hardware
-    p.add_argument("--procimg", help="procesbeeld van de simulator")
-    p.add_argument("--rsc", help="piCtory-configuratie van de simulator (.rsc)")
-    return p.parse_args()
 
 
-def to_steps(args: argparse.Namespace) -> int:
-    """Reken de opgegeven afstand om naar een geheel aantal stappen."""
-    if not args.mm:
-        return round(args.afstand)
-    if not args.stappen_per_mm:
-        raise SystemExit("Bij --mm moet je ook --stappen-per-mm opgeven.")
-    return round(args.afstand * args.stappen_per_mm)
+# =============================================================================
+#  STAP 2 EN 3: AFTELLEN EN DRIVER AANZETTEN
+# =============================================================================
+
+def count_down() -> None:
+    """Geef je 3 seconden om nog te annuleren met Ctrl+C."""
+    print("\nDe motor gaat zo bewegen. Druk op Ctrl+C om te annuleren.")
+    for second in (3, 2, 1):
+        print(f"    {second} ...")
+        time.sleep(1)
 
 
-def describe(steps: int, args: argparse.Namespace) -> str:
-    """'200 stappen' of '200 stappen (25.0 mm)' voor in de meldingen."""
-    if args.mm:
-        return f"{steps} stappen ({steps / args.stappen_per_mm:.1f} mm)"
-    return f"{steps} stappen"
+def switch_driver_on(motor: StepperDriver) -> bool:
+    """Zet de driver aan. Geeft False terug als de driver meteen al alarm geeft."""
+    print("\nDriver aanzetten ...")
+    motor.enable(True)
+    time.sleep(0.1)  # driver even tijd geven om stroom op de motor te zetten
+    if motor.in_alarm():
+        print(f"    FOUT: de driver geeft al alarm ({cfg.ALARM_INGANG}) voordat de motor beweegt.")
+        print("    Controleer de bedrading, of zet ALARM_ALS_INGANG_AAN op False in instellingen.py.")
+        return False
+    print("    Driver staat aan, geen alarm.")
+    return True
 
 
-def run_move(motor: StepperDriver, side: str, steps: int, args: argparse.Namespace) -> bool:
-    """Eén beweging naar links of rechts, met uitleg. Geeft True terug als alle stappen gezet zijn."""
-    duration = steps / args.snelheid
-    print(f"\n>>> Beweging naar {side.upper()}: {describe(steps, args)} met {args.snelheid:g} stappen/s")
-    print(f"    Verwachte duur: {duration:.1f} s")
+# =============================================================================
+#  STAP 4 T/M 7: BEWEGEN, WACHTEN, VASTHOUDEN
+# =============================================================================
 
-    move = motor.move_left if side == "links" else motor.move_right
-    t0 = time.monotonic()
-    done = move(steps, args.snelheid, stop_input=args.stop_ingang)
-    dt = time.monotonic() - t0
+def move_one_way(motor: StepperDriver, label: str, side: str, pulses: int) -> bool:
+    """Draai naar 'links' of 'rechts'. Geeft True terug als alle pulsen gegeven zijn."""
+    print(f"\n>>> {label}: naar {side.upper()}, {as_text(pulses)}, "
+          f"duurt ongeveer {pulses / cfg.SNELHEID:.1f} s")
 
-    if done == steps:
-        print(f"    OK: {describe(done, args)} gezet in {dt:.1f} s.")
+    start = time.monotonic()
+    if side == "links":
+        done = motor.move_left(pulses, cfg.SNELHEID, stop_input=cfg.STOP_INGANG)
+    else:
+        done = motor.move_right(pulses, cfg.SNELHEID, stop_input=cfg.STOP_INGANG)
+    seconds = time.monotonic() - start
+
+    if done == pulses:
+        print(f"    Op positie: {as_text(done)} in {seconds:.1f} s.")
         return True
-    print(f"    GESTOPT na {describe(done, args)}: stop-ingang {args.stop_ingang} werd actief.")
+    print(f"    GESTOPT na {as_text(done)}: eindschakelaar {cfg.STOP_INGANG} werd geraakt.")
     return False
 
 
-def main() -> None:
-    args = parse_args()
-    steps = to_steps(args)
-    if steps <= 0:
-        raise SystemExit("De afstand moet groter zijn dan 0.")
+def wait_on_position(seconds: float) -> None:
+    """Sta stil. De driver blijft aan, dus de motor houdt zijn positie vast."""
+    print(f"\n    Wachten: {seconds:g} s stilstaan (driver blijft aan, positie wordt vastgehouden) ...")
+    time.sleep(seconds)
 
-    # --- Stap 1: verbinding met de RevPi maken en controleren of alle I/O bestaat ---
-    print("Verbinden met de RevPi ..." if not args.procimg else "Verbinden met de simulator ...")
-    pins = RevPiPins(procimg=args.procimg, configrsc=args.rsc)
-    used = [n for n in (args.step, args.dir, args.enable, args.stop_ingang, args.alarm_ingang) if n]
-    pins.check(*used)
-    print(f"    STEP={args.step}  DIR={args.dir}  ENABLE={args.enable or '-'}  "
-          f"ALARM={args.alarm_ingang or '-'}  STOP={args.stop_ingang or '-'}")
 
-    motor = StepperDriver(
-        pins,
-        step=args.step,
-        direction=args.dir,
-        enable=args.enable or None,
-        enable_inverted=args.enable_omgekeerd,
-        alarm_input=args.alarm_ingang,
-        alarm_level=not args.alarm_laag,
-        left_is_dir_high=not args.links_omdraaien,
-        pulse_s=args.puls_ms / 1000,
-    )
+def hold_position() -> None:
+    """Houd de positie vast (driver blijft aan).
 
-    try:
-        # --- Stap 2: korte pauze, zodat je nog kunt annuleren ---
-        print("\nDe motor gaat zo bewegen. Druk op Ctrl+C om te annuleren.")
-        for s in (3, 2, 1):
-            print(f"    {s} ...")
+    - Gestart in een terminal: tot iemand op Enter drukt.
+    - Gestart als PLC-programma (RevPi Commander, geen toetsenbord): tot het
+      PLC-programma gestopt wordt. Dan zet stap 8 de driver uit.
+    """
+    print("\nMotor staat stil en houdt zijn positie vast (driver staat aan).")
+    if sys.stdin is not None and sys.stdin.isatty():
+        input("Druk op Enter om de driver uit te zetten ... ")
+    else:
+        print("Stop het PLC-programma in RevPi Commander om de driver uit te zetten.", flush=True)
+        while True:
             time.sleep(1)
 
-        # --- Stap 3: driver aanzetten en controleren dat hij niet al in alarm staat ---
-        print("\nDriver aanzetten (ENABLE) ...")
-        motor.enable(True)
-        time.sleep(0.1)  # de driver even tijd geven om stroom op de motor te zetten
-        if motor.in_alarm():
-            print(f"    FOUT: de driver staat al in alarm ({args.alarm_ingang}) voordat we bewegen.")
-            print("    Controleer de bedrading, probeer --alarm-laag, of reset de driver.")
+
+def stop_when_plc_stops() -> None:
+    """Als RevPi Commander het programma stopt, behandel dat net als Ctrl+C.
+
+    Zo wordt stap 8 (driver uitzetten) altijd uitgevoerd.
+    """
+    def on_stop(signum, frame):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, on_stop)
+
+
+# =============================================================================
+#  HOOFDPROGRAMMA: STAP 1 T/M 8 ACHTER ELKAAR
+# =============================================================================
+
+def main() -> None:
+    check_settings()
+    stop_when_plc_stops()
+    heen_pulses = rounds_to_pulses(cfg.HEEN_RONDJES)
+    terug_pulses = rounds_to_pulses(cfg.TERUG_RONDJES)
+    terug_side = other_side(cfg.HEEN_RICHTING)
+
+    # Stap 1: verbinding maken en de motor klaarzetten
+    pins = connect_to_revpi()
+    motor = make_motor(pins)
+
+    try:
+        # Stap 2: aftellen
+        count_down()
+
+        # Stap 3: driver aan
+        if not switch_driver_on(motor):
             return
-        print("    Driver staat aan, geen alarm.")
 
-        # --- Stap 4: de beweging(en) uitvoeren ---
-        if args.richting == "heen-en-terug":
-            # Eerst naar links, dan hetzelfde aantal terug naar rechts: de motor
-            # hoort weer op het startpunt te staan. Kijk of dat zo is.
-            ok = run_move(motor, "links", steps, args)
-            if ok:
-                time.sleep(0.5)
-                ok = run_move(motor, "rechts", steps, args)
-            if ok:
-                print("\nKlaar. De motor hoort nu weer op de startpositie te staan; controleer dit met het oog.")
-        else:
-            ok = run_move(motor, args.richting, steps, args)
+        # Stap 4: heen
+        if not move_one_way(motor, "HEEN", cfg.HEEN_RICHTING, heen_pulses):
+            print("\nTEST NIET VOLLEDIG (zie hierboven)")
+            return
 
-        print("\nTEST GESLAAGD" if ok else "\nTEST NIET VOLLEDIG (zie hierboven)")
+        # Stap 5 en 6: wachten en terug (alleen als TERUG_RONDJES groter is dan 0)
+        if terug_pulses > 0:
+            wait_on_position(cfg.WACHTTIJD)
+            if not move_one_way(motor, "TERUG", terug_side, terug_pulses):
+                print("\nTEST NIET VOLLEDIG (zie hierboven)")
+                return
 
-    except DriverAlarm as e:
-        # De closed-loop driver meldt dat de motor zijn positie niet haalde
-        # (geblokkeerd, te zwaar, te snel) of een andere fout.
-        print(f"\n    DRIVER-ALARM na {abs(e.steps_done)} stappen: de motor kon niet volgen of de driver geeft een fout.")
+        print("\nTEST GESLAAGD")
+
+        # Stap 7: positie vasthouden (tot Enter, of tot het PLC-programma stopt)
+        hold_position()
+
+    except DriverAlarm as alarm:
+        print(f"\n    DRIVER-ALARM na {abs(alarm.steps_done)} pulsen: "
+              "de motor kon niet volgen of de driver geeft een fout.")
         print("TEST MISLUKT")
     except KeyboardInterrupt:
-        print("\nGeannuleerd met Ctrl+C.")
+        print("\nGestopt (Ctrl+C of PLC-programma gestopt).")
     finally:
-        # --- Stap 5: altijd veilig afsluiten, ook bij een fout of Ctrl+C ---
+        # Stap 8: altijd netjes afsluiten
         print("Driver uitzetten en verbinding sluiten.")
         motor.off()
         pins.close()

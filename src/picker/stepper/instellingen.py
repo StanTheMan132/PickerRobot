@@ -1,0 +1,82 @@
+"""
+INSTELLINGEN VOOR DE STAPPENMOTOR-TEST
+
+Dit is het enige bestand dat je normaal hoeft aan te passen.
+Na het aanpassen: opslaan en het testscript opnieuw starten.
+"""
+
+# =============================================================================
+#  WAT DE MOTOR DOET ALS JE START MET:   python -m picker.stepper
+# =============================================================================
+
+# Verloop van de test:
+#   1. HEEN_RONDJES draaien in de richting HEEN_RICHTING
+#   2. WACHTTIJD seconden stilstaan (driver blijft aan en houdt de positie vast)
+#   3. TERUG_RONDJES draaien de andere kant op
+#   4. Positie vasthouden tot je op Enter drukt, dan gaat de driver uit
+#
+# Rondjes mogen een kommagetal zijn, met een PUNT: 0.5 = half rondje, 2.25 = 2¼ rondje.
+
+# Welke kant de motor eerst op draait: "links" of "rechts".
+HEEN_RICHTING = "links"
+
+# Hoeveel rondjes heen.
+HEEN_RONDJES = 2
+
+# Hoeveel seconden de motor stilstaat voordat hij terugdraait.
+WACHTTIJD = 2
+
+# Hoeveel rondjes terug (de andere kant op).
+# "= HEEN_RONDJES" betekent: precies even ver terug, dus terug naar het startpunt.
+# Wil je een ander aantal? Vervang het door een getal, bijv. TERUG_RONDJES = 0.5
+# Wil je niet terugdraaien? Zet het op 0.
+TERUG_RONDJES = HEEN_RONDJES
+
+
+# =============================================================================
+#  MOTOR
+# =============================================================================
+
+# Hoeveel pulsen de motor nodig heeft voor 1 volledig rondje.
+# Dit hangt af van de DIP-switches op de CL57Y. Andere DIP-stand = dit getal aanpassen.
+PULSEN_PER_RONDJE = 400
+
+# Hoe snel de motor draait, in pulsen per seconde.
+# Maximaal ongeveer 50 (de RevPi kan zijn uitgangen niet sneller omzetten).
+# Voorbeeld: 20 pulsen/s bij 400 pulsen per rondje = 1 rondje in 20 seconden.
+SNELHEID = 20
+
+# Hoe lang één puls aan blijft, in milliseconden.
+# Niet korter dan 10 maken: dan kan de RevPi pulsen "missen".
+PULS_LENGTE_MS = 10
+
+
+# =============================================================================
+#  AANSLUITINGEN OP DE REVPI
+#  De naam moet overeenkomen met de klem waar de draad echt op zit.
+# =============================================================================
+
+STEP_UITGANG = "O_12"    # draad naar PUL op de CL57Y (elke puls = 1 stap)
+DIR_UITGANG = "O_13"     # draad naar DIR op de CL57Y (draairichting)
+ENABLE_UITGANG = "O_14"  # draad naar ENA op de CL57Y (driver aan/uit). None = niet aangesloten
+
+# Draad van ALM (alarm) op de CL57Y naar een ingang, bijv. "I_9".
+# None = niet aangesloten; de test let dan niet op alarmen.
+ALARM_INGANG = None
+
+# Optioneel: een eindschakelaar die de beweging stopt, bijv. "I_5". None = geen.
+STOP_INGANG = None
+
+
+# =============================================================================
+#  OMDRAAIEN (alleen aanpassen als iets verkeerd om werkt)
+# =============================================================================
+
+# Draait de motor bij "links" naar rechts? Zet dan op False.
+LINKS_IS_DIR_AAN = True
+
+# Staat de driver UIT als ENABLE aan is (en andersom)? Zet dan op False.
+DRIVER_AAN_ALS_ENABLE_AAN = True
+
+# Meldt de test meteen "alarm" terwijl er niets mis is? Zet dan op False.
+ALARM_ALS_INGANG_AAN = True
