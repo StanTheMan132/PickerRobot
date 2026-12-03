@@ -38,6 +38,20 @@ def rounds_to_pulses(rounds: float) -> int:
     return round(rounds * cfg.PULSEN_PER_RONDJE)
 
 
+def heen_pulses() -> int:
+    """Pulsen heen: HEEN_PULSEN als die is ingevuld, anders HEEN_RONDJES omgerekend."""
+    if cfg.HEEN_PULSEN is not None:
+        return cfg.HEEN_PULSEN
+    return rounds_to_pulses(cfg.HEEN_RONDJES)
+
+
+def terug_pulses() -> int:
+    """Pulsen terug: TERUG_PULSEN als die is ingevuld, anders TERUG_RONDJES omgerekend."""
+    if cfg.TERUG_PULSEN is not None:
+        return cfg.TERUG_PULSEN
+    return rounds_to_pulses(cfg.TERUG_RONDJES)
+
+
 def as_text(pulses: int) -> str:
     """Bijv. '800 pulsen (2.00 rondjes)' voor in de meldingen."""
     return f"{pulses} pulsen ({pulses / cfg.PULSEN_PER_RONDJE:.2f} rondjes)"
@@ -52,10 +66,14 @@ def check_settings() -> None:
     """Stop met een duidelijke melding als er iets vreemds in instellingen.py staat."""
     if cfg.HEEN_RICHTING not in ("links", "rechts"):
         raise SystemExit(f'HEEN_RICHTING moet "links" of "rechts" zijn, niet {cfg.HEEN_RICHTING!r}.')
-    if cfg.HEEN_RONDJES <= 0:
-        raise SystemExit("HEEN_RONDJES moet groter zijn dan 0.")
-    if cfg.TERUG_RONDJES < 0 or cfg.WACHTTIJD < 0:
-        raise SystemExit("TERUG_RONDJES en WACHTTIJD mogen niet negatief zijn.")
+    for name in ("HEEN_PULSEN", "TERUG_PULSEN"):
+        value = getattr(cfg, name)
+        if value is not None and (not isinstance(value, int) or isinstance(value, bool)):
+            raise SystemExit(f"{name} moet None of een heel getal zijn (bijv. 37), niet {value!r}.")
+    if heen_pulses() <= 0:
+        raise SystemExit("Heen moet minstens 1 puls zijn (HEEN_RONDJES of HEEN_PULSEN te klein).")
+    if terug_pulses() < 0 or cfg.WACHTTIJD < 0:
+        raise SystemExit("Terug (rondjes/pulsen) en WACHTTIJD mogen niet negatief zijn.")
 
 
 # =============================================================================
@@ -109,6 +127,7 @@ def make_motor(pins: RevPiPins) -> StepperDriver:
         alarm_level=cfg.ALARM_ALS_INGANG_AAN,
         left_is_dir_high=cfg.LINKS_IS_DIR_AAN,
         pulse_s=cfg.PULS_LENGTE_MS / 1000,
+        dir_setup_s=cfg.RICHTING_WACHTTIJD_MS / 1000,
     )
 
 
@@ -128,7 +147,9 @@ def switch_driver_on(motor: StepperDriver) -> bool:
     """Zet de driver aan. Geeft False terug als de driver meteen al alarm geeft."""
     print("\nDriver aanzetten ...")
     motor.enable(True)
-    time.sleep(0.1)  # driver even tijd geven om stroom op de motor te zetten
+    # De driver moet eerst opstarten; pulsen in die tijd zou hij negeren.
+    print(f"    Wachten tot de driver klaar is ({cfg.DRIVER_OPSTART_WACHTTIJD:g} s) ...")
+    time.sleep(cfg.DRIVER_OPSTART_WACHTTIJD)
     if motor.in_alarm():
         print(f"    FOUT: de driver geeft al alarm ({cfg.ALARM_INGANG}) voordat de motor beweegt.")
         print("    Controleer de bedrading, of zet ALARM_ALS_INGANG_AAN op False in instellingen.py.")
@@ -204,8 +225,8 @@ def stop_when_plc_stops() -> None:
 def main() -> None:
     check_settings()
     stop_when_plc_stops()
-    heen_pulses = rounds_to_pulses(cfg.HEEN_RONDJES)
-    terug_pulses = rounds_to_pulses(cfg.TERUG_RONDJES)
+    heen = heen_pulses()     # uit HEEN_PULSEN, of anders HEEN_RONDJES
+    terug = terug_pulses()   # uit TERUG_PULSEN, of anders TERUG_RONDJES
     terug_side = other_side(cfg.HEEN_RICHTING)
 
     # Stap 1: verbinding maken en de motor klaarzetten
@@ -221,14 +242,14 @@ def main() -> None:
             return
 
         # Stap 4: heen
-        if not move_one_way(motor, "HEEN", cfg.HEEN_RICHTING, heen_pulses):
+        if not move_one_way(motor, "HEEN", cfg.HEEN_RICHTING, heen):
             print("\nTEST NIET VOLLEDIG (zie hierboven)")
             return
 
-        # Stap 5 en 6: wachten en terug (alleen als TERUG_RONDJES groter is dan 0)
-        if terug_pulses > 0:
+        # Stap 5 en 6: wachten en terug (alleen als terug groter is dan 0)
+        if terug > 0:
             wait_on_position(cfg.WACHTTIJD)
-            if not move_one_way(motor, "TERUG", terug_side, terug_pulses):
+            if not move_one_way(motor, "TERUG", terug_side, terug):
                 print("\nTEST NIET VOLLEDIG (zie hierboven)")
                 return
 

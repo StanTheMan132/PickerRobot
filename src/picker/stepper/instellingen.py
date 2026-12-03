@@ -10,9 +10,9 @@ Na het aanpassen: opslaan en het testscript opnieuw starten.
 # =============================================================================
 
 # Verloop van de test:
-#   1. HEEN_RONDJES draaien in de richting HEEN_RICHTING
+#   1. HEEN_RONDJES (of HEEN_PULSEN) draaien in de richting HEEN_RICHTING
 #   2. WACHTTIJD seconden stilstaan (driver blijft aan en houdt de positie vast)
-#   3. TERUG_RONDJES draaien de andere kant op
+#   3. TERUG_RONDJES (of TERUG_PULSEN) draaien de andere kant op
 #   4. Positie vasthouden tot je op Enter drukt, dan gaat de driver uit
 #
 # Rondjes mogen een kommagetal zijn, met een PUNT: 0.5 = half rondje, 2.25 = 2¼ rondje.
@@ -21,16 +21,33 @@ Na het aanpassen: opslaan en het testscript opnieuw starten.
 HEEN_RICHTING = "links"
 
 # Hoeveel rondjes heen.
-HEEN_RONDJES = 2
+HEEN_RONDJES = 0.1
 
 # Hoeveel seconden de motor stilstaat voordat hij terugdraait.
-WACHTTIJD = 2
+WACHTTIJD = 3
 
 # Hoeveel rondjes terug (de andere kant op).
 # "= HEEN_RONDJES" betekent: precies even ver terug, dus terug naar het startpunt.
 # Wil je een ander aantal? Vervang het door een getal, bijv. TERUG_RONDJES = 0.5
 # Wil je niet terugdraaien? Zet het op 0.
 TERUG_RONDJES = HEEN_RONDJES
+
+
+# -----------------------------------------------------------------------------
+#  OF: AANTAL PULSEN IN PLAATS VAN RONDJES
+#
+#  None  = niet gebruikt; dan gelden HEEN_RONDJES / TERUG_RONDJES hierboven.
+#  Getal = precies zoveel pulsen; de rondjes hierboven tellen dan NIET meer mee.
+#          Moet een heel getal zijn, bijv. HEEN_PULSEN = 37
+# -----------------------------------------------------------------------------
+
+# Hoeveel pulsen heen.
+HEEN_PULSEN = 50
+
+# Hoeveel pulsen terug.
+# "= HEEN_PULSEN" betekent: precies even ver terug. Wil je een ander aantal?
+# Vervang het door een getal. Niet terugdraaien? Zet het op 0.
+TERUG_PULSEN = HEEN_PULSEN
 
 
 # =============================================================================
@@ -44,13 +61,26 @@ PULSEN_PER_RONDJE = 400
 # Hoe snel de motor draait, in pulsen per seconde.
 # Maximum = 1000 / (2 x PULS_LENGTE_MS). Met PULS_LENGTE_MS = 20 is dat 25.
 # Voorbeeld: 20 pulsen/s bij 400 pulsen per rondje = 1 rondje in 20 seconden.
-SNELHEID = 20
+SNELHEID = 100
 
 # Hoe lang één puls aan blijft (en daarna minstens even lang uit), in milliseconden.
 # De RevPi stuurt zijn uitgangen maar eens per "buscyclus" naar de klemmen.
 # Een kortere puls dan dat komt NOOIT bij de driver aan: de motor staat dan stil.
 # Het script meet de buscyclus bij het starten en waarschuwt als dit te kort is.
-PULS_LENGTE_MS = 20
+PULS_LENGTE_MS = 5
+
+
+# Hoe lang het script wacht na het omzetten van de richting (DIR), voordat de
+# eerste puls komt, in milliseconden. De nieuwe richting moet eerst echt op de
+# klem staan; anders gaan de eerste pulsen nog de OUDE kant op. Bij kleine
+# bewegingen draait de motor dan alleen maar één kant op.
+RICHTING_WACHTTIJD_MS = 20
+
+# Hoe lang het script wacht na het AANZETTEN van de driver, voordat de eerste
+# beweging begint, in seconden. Een closed-loop driver (CL57Y) moet eerst
+# opstarten; pulsen in die tijd worden genegeerd. Is de EERSTE beweging te kort
+# en de tweede wel goed? Maak dit dan groter.
+DRIVER_OPSTART_WACHTTIJD = 1.0
 
 
 # =============================================================================
