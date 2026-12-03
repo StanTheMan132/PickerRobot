@@ -6,7 +6,47 @@ Na het aanpassen: opslaan en het testscript opnieuw starten.
 """
 
 # =============================================================================
-#  WAT DE MOTOR DOET ALS JE START MET:   python -m picker.stepper
+#  WELKE TEST
+#  Geldt voor zowel  python3 -m picker.stepper  als  start_stepper.py
+# =============================================================================
+
+# "positie"        = van startpositie (0 mm) langs de POSITIES en terug  (zie TEST 2)
+# "heen-en-terug"  = rondjes of pulsen heen, wachten, terug             (zie TEST 1)
+WELKE_TEST = "positie"
+
+
+# =============================================================================
+#  TEST 2: LANGS POSITIES EN TERUG NAAR START   (WELKE_TEST = "positie")
+# =============================================================================
+
+# Verloop van de test:
+#   1. De plek waar de motor staat bij het starten = startpositie = 0 mm
+#   2. Naar elke positie in POSITIES, in volgorde van boven naar beneden.
+#      Op elke positie WACHTTIJD_OP_POSITIE seconden stilstaan.
+#   3. Terug naar de startpositie (0 mm)
+#   4. Positie vasthouden tot je op Enter drukt, dan gaat de driver uit
+
+# Hoeveel pulsen 1 millimeter is. Klopt de afstand niet precies? Pas dit aan.
+# Voorbeeld: de motor gaat 95 mm in plaats van 100 mm -> 3 x 100 / 95 = 3.16
+PULSEN_PER_MM = 3
+
+# De posities, in millimeters VANAF DE STARTPOSITIE (niet vanaf de vorige positie).
+# Positief = links van de start, negatief = rechts van de start.
+# Elke regel: ("naam", millimeters),   <- vergeet de komma aan het eind niet
+# Een positie toevoegen of weghalen = een regel toevoegen of weghalen.
+POSITIES = [
+    ("A", 500),
+    ("B", 800),
+    ("C", 50),
+    ("D", 10),
+]
+
+# Hoeveel seconden de motor op elke positie stilstaat voordat hij verder gaat.
+WACHTTIJD_OP_POSITIE = 2
+
+
+# =============================================================================
+#  TEST 1: HEEN EN TERUG   (WELKE_TEST = "heen-en-terug")
 # =============================================================================
 
 # Verloop van de test:
