@@ -71,7 +71,30 @@ def connect_to_revpi() -> RevPiPins:
     print(f"    STEP={cfg.STEP_UITGANG}  DIR={cfg.DIR_UITGANG}  ENABLE={cfg.ENABLE_UITGANG or '-'}  "
           f"ALARM={cfg.ALARM_INGANG or '-'}  STOP={cfg.STOP_INGANG or '-'}")
     print(f"    {cfg.PULSEN_PER_RONDJE} pulsen = 1 rondje, snelheid {cfg.SNELHEID} pulsen/s")
+    check_pulse_reaches_terminal(pins)
     return pins
+
+
+def check_pulse_reaches_terminal(pins: RevPiPins) -> None:
+    """Controleer of een puls lang genoeg is om echt op de klem te komen.
+
+    De RevPi stuurt zijn uitgangen eens per buscyclus naar de klemmen. Is een
+    puls korter, dan kan hij tussen twee cycli in vallen en komt hij nooit bij
+    de driver aan. We eisen een puls van minstens 1,5 x de buscyclus.
+    """
+    cycle = pins.bus_cycle_ms()
+    if cycle is None:
+        print("    Buscyclus van de RevPi onbekend; kan de pulslengte niet controleren.")
+        return
+    needed = 1.5 * cycle
+    print(f"    Buscyclus RevPi: {cycle:g} ms, pulslengte: {cfg.PULS_LENGTE_MS:g} ms")
+    if cfg.PULS_LENGTE_MS < needed:
+        raise SystemExit(
+            f"FOUT: PULS_LENGTE_MS ({cfg.PULS_LENGTE_MS:g}) is te kort voor de buscyclus van {cycle:g} ms: "
+            f"de pulsen komen dan niet op de klem aan.\n"
+            f"Zet in instellingen.py PULS_LENGTE_MS op minstens {needed:.0f} "
+            f"en SNELHEID op maximaal {1000 / (2 * needed):.0f}."
+        )
 
 
 def make_motor(pins: RevPiPins) -> StepperDriver:
@@ -110,7 +133,11 @@ def switch_driver_on(motor: StepperDriver) -> bool:
         print(f"    FOUT: de driver geeft al alarm ({cfg.ALARM_INGANG}) voordat de motor beweegt.")
         print("    Controleer de bedrading, of zet ALARM_ALS_INGANG_AAN op False in instellingen.py.")
         return False
-    print("    Driver staat aan, geen alarm.")
+    print(f"    ENABLE-uitgang {cfg.ENABLE_UITGANG} staat nu "
+          f"{'AAN' if cfg.DRIVER_AAN_ALS_ENABLE_AAN else 'UIT'} (= driver aan).")
+    print("    Controle: de motoras moet nu VAST zitten (niet met de hand te draaien).")
+    print("    Draait de as nog vrij? Dan werkt ENABLE andersom: zet DRIVER_AAN_ALS_ENABLE_AAN")
+    print("    in instellingen.py op het tegenovergestelde, of haal de ENA-draad los.")
     return True
 
 

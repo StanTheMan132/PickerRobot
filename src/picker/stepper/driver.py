@@ -60,6 +60,18 @@ class RevPiPins:
         if missing:
             raise KeyError(f"onbekende I/O in de piCtory-configuratie: {', '.join(missing)}")
 
+    def bus_cycle_ms(self) -> float | None:
+        """Hoe vaak de RevPi zijn uitgangen echt naar de klemmen stuurt (in ms).
+
+        Een puls die korter is dan dit kan de klem nooit bereiken. None als de
+        RevPi dit niet kan melden.
+        """
+        try:
+            self._rpi.readprocimg()
+            return float(self._rpi.core.iocycle)
+        except Exception:
+            return None
+
     def read(self, name: str) -> bool:
         self._rpi.readprocimg()  # haal de actuele stand van de ingangen op
         return bool(self._rpi.io[name].value)

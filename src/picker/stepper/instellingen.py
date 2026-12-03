@@ -42,13 +42,15 @@ TERUG_RONDJES = HEEN_RONDJES
 PULSEN_PER_RONDJE = 400
 
 # Hoe snel de motor draait, in pulsen per seconde.
-# Maximaal ongeveer 50 (de RevPi kan zijn uitgangen niet sneller omzetten).
+# Maximum = 1000 / (2 x PULS_LENGTE_MS). Met PULS_LENGTE_MS = 20 is dat 25.
 # Voorbeeld: 20 pulsen/s bij 400 pulsen per rondje = 1 rondje in 20 seconden.
 SNELHEID = 20
 
-# Hoe lang één puls aan blijft, in milliseconden.
-# Niet korter dan 10 maken: dan kan de RevPi pulsen "missen".
-PULS_LENGTE_MS = 10
+# Hoe lang één puls aan blijft (en daarna minstens even lang uit), in milliseconden.
+# De RevPi stuurt zijn uitgangen maar eens per "buscyclus" naar de klemmen.
+# Een kortere puls dan dat komt NOOIT bij de driver aan: de motor staat dan stil.
+# Het script meet de buscyclus bij het starten en waarschuwt als dit te kort is.
+PULS_LENGTE_MS = 20
 
 
 # =============================================================================
