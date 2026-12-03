@@ -78,7 +78,7 @@ STOP_INGANG = None
 LINKS_IS_DIR_AAN = True
 
 # Staat de driver UIT als ENABLE aan is (en andersom)? Zet dan op False.
-DRIVER_AAN_ALS_ENABLE_AAN = True
+DRIVER_AAN_ALS_ENABLE_AAN = False
 
 # Meldt de test meteen "alarm" terwijl er niets mis is? Zet dan op False.
 ALARM_ALS_INGANG_AAN = True
