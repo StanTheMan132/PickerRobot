@@ -7,13 +7,14 @@ KLEP_AAN_TIJD, KLEP_UIT_TIJD.
 Doel: kijken of je 1 klep kunt aansturen zonder dat de andere kleppen opengaan.
 
 Wat de test doet, van boven naar beneden (zie main() onderaan):
-    1. Verbinding maken met de RevPi en de uitgangen controleren. Alles uit.
+    1. Verbinding maken met de RevPi en de uitgangen controleren.
+       De 5 kleppen uit, de MAIN klep meteen AAN (open).
     2. Aftellen van 3 naar 1, zodat je nog kunt annuleren.
-    3. MAIN klep aan en MAIN_WACHTTIJD s wachten: nog geen klep mag omschakelen.
+    3. MAIN_WACHTTIJD s wachten: nog geen klep mag omschakelen.
     4. Per klep: aan, KLEP_AAN_TIJD s wachten, uit, KLEP_UIT_TIJD s wachten.
        Er staat nooit meer dan 1 klep tegelijk aan.
-    5. MAIN klep en alle kleppen uit. Dit gebeurt ook altijd bij een fout,
-       Ctrl+C of PLC-stop.
+    5. De 5 kleppen uit. Dit gebeurt ook altijd bij een fout, Ctrl+C of PLC-stop.
+       De MAIN klep blijft ALTIJD open: het script zet hem nooit uit.
 """
 
 from __future__ import annotations
@@ -37,12 +38,11 @@ def switch(pins: Pins, output: str, on: bool) -> None:
     pins.flush()
 
 
-def all_off(pins: Pins, main_valve: str, valves: list[tuple[str, str]]) -> None:
-    """Eerst alle kleppen uit, dan de main klep (lucht eraf)."""
+def valves_off(pins: Pins, valves: list[tuple[str, str]]) -> None:
+    """Alle kleppen uit. De main klep wordt NIET aangeraakt: die blijft altijd open."""
     for _, output in valves:
         pins.write(output, False)
     pins.flush()
-    switch(pins, main_valve, False)
 
 
 def selected_valves() -> list[tuple[str, str]]:
@@ -88,7 +88,6 @@ def check_settings() -> None:
     if cfg.MAIN_WACHTTIJD < 0 or cfg.KLEP_AAN_TIJD <= 0 or cfg.KLEP_UIT_TIJD < 0:
         raise SystemExit("KLEP_AAN_TIJD moet groter dan 0 zijn; MAIN_WACHTTIJD en KLEP_UIT_TIJD niet negatief.")
 
-
 # =============================================================================
 #  HOOFDPROGRAMMA: STAP 1 T/M 5 ACHTER ELKAAR
 # =============================================================================
@@ -99,24 +98,24 @@ def main() -> None:
     stop_when_plc_stops()
     valves = selected_valves()
 
-    # Stap 1: verbinding maken, alles uit
+    # Stap 1: verbinding maken, kleppen uit, main klep open
     print("Verbinden met de RevPi ...")
     pins = RevPiPins()
     pins.check(cfg.MAIN_KLEP_UITGANG, *[output for _, output in cfg.KLEPPEN])
     print(f"    MAIN={cfg.MAIN_KLEP_UITGANG}  "
           + "  ".join(f"{name}={output}" for name, output in cfg.KLEPPEN))
     print(f"    Te testen: {', '.join(name for name, _ in valves)}")
-    all_off(pins, cfg.MAIN_KLEP_UITGANG, cfg.KLEPPEN)
+    valves_off(pins, cfg.KLEPPEN)
+    switch(pins, cfg.MAIN_KLEP_UITGANG, True)
+    print(f"    MAIN klep ({cfg.MAIN_KLEP_UITGANG}) staat AAN (open) en blijft altijd open.")
 
     try:
         # Stap 2: aftellen
         count_down()
 
-        # Stap 3: main klep aan, kijken of er niets omschakelt
-        print(f"\n>>> MAIN klep ({cfg.MAIN_KLEP_UITGANG}) AAN: lucht op de kleppen. "
-              f"{cfg.MAIN_WACHTTIJD:g} s wachten.")
+        # Stap 3: alleen de main klep open, kijken of er niets omschakelt
+        print(f"\n>>> Alleen de MAIN klep open. {cfg.MAIN_WACHTTIJD:g} s wachten.")
         print("    KIJK: er mag nu nog GEEN klep omschakelen.")
-        switch(pins, cfg.MAIN_KLEP_UITGANG, True)
         time.sleep(cfg.MAIN_WACHTTIJD)
 
         # Stap 4: kleppen één voor één
@@ -128,6 +127,6 @@ def main() -> None:
         print("\nGestopt (Ctrl+C of PLC-programma gestopt).")
     finally:
         # Stap 5: altijd netjes afsluiten
-        print("Alle kleppen en de MAIN klep uit, verbinding sluiten.")
-        all_off(pins, cfg.MAIN_KLEP_UITGANG, cfg.KLEPPEN)
+        print("Alle kleppen uit (MAIN klep blijft open), verbinding sluiten.")
+        valves_off(pins, cfg.KLEPPEN)
         pins.close()

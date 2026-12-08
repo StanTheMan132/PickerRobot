@@ -1,7 +1,8 @@
 """STARTBESTAND VOOR REVPI COMMANDER (PLC-programma): KLEPPEN-TEST Z-AS.
 
 Kies DIT bestand als startprogramma in RevPi Commander.
-Het start de kleppen-test uit picker/kleppen/. Instellingen: picker/kleppen/instellingen.py.
+Het start de test uit picker/kleppen/ die bij WELKE_TEST staat ("kleppen" of "druk").
+Instellingen: picker/kleppen/instellingen.py.
 
 Upload dit bestand SAMEN met de map picker/ (ze moeten naast elkaar staan).
 """
@@ -16,6 +17,6 @@ sys.stderr.reconfigure(line_buffering=True)
 # Zorg dat Python de map picker/ naast dit bestand kan vinden.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from picker.kleppen.aansturen import main  # noqa: E402
+from picker.kleppen.__main__ import main  # noqa: E402
 
 main()

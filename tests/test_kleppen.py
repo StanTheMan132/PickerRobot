@@ -1,7 +1,7 @@
 import pytest
 
 from picker.kleppen import instellingen as cfg
-from picker.kleppen.aansturen import all_off, check_settings, run_valves_one_by_one, selected_valves
+from picker.kleppen.aansturen import check_settings, run_valves_one_by_one, selected_valves, valves_off
 from test_stepper_driver import FakePins, FakeTime
 
 VALVES = [("klep 1", "O_5"), ("klep 2", "O_6"), ("klep 3", "O_7")]
@@ -28,12 +28,12 @@ def test_each_valve_on_for_on_time(pins):
     assert t.now == pytest.approx(3 * 3 + 2 * 1)  # geen wachttijd na de laatste klep
 
 
-def test_all_off_switches_valves_before_main(pins):
+def test_valves_off_keeps_main_open(pins):
     for o in ["O_4", "O_5", "O_6", "O_7"]:
         pins.values[o] = True
-    all_off(pins, "O_4", VALVES)
-    assert pins.flushed[0]["O_4"] is True  # main nog aan terwijl de kleppen uitgaan
-    assert not any(pins.values[o] for o in ["O_4", "O_5", "O_6", "O_7"])
+    valves_off(pins, VALVES)
+    assert pins.values["O_4"] is True  # main klep blijft open
+    assert not any(pins.values[o] for o in ["O_5", "O_6", "O_7"])
 
 
 def test_only_one_valve_selected(monkeypatch):
