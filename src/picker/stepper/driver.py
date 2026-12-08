@@ -58,7 +58,22 @@ class RevPiPins:
         known = {io.name for io in self._rpi.io}
         missing = [n for n in names if n not in known]
         if missing:
-            raise KeyError(f"onbekende I/O in de piCtory-configuratie: {', '.join(missing)}")
+            raise SystemExit(
+                f"FOUT: onbekende I/O in de piCtory-configuratie: {', '.join(missing)}\n"
+                f"Deze modules en I/O kent de RevPi:\n{self._known_io_per_module()}\n"
+                "Staat de module er niet bij? Sla piCtory op als startconfiguratie en kies 'Reset driver'."
+            )
+
+    def _known_io_per_module(self) -> str:
+        """Alle modules met hun I/O-namen, zodat je ziet hoe een ingang echt heet."""
+        lines = []
+        try:
+            for device in self._rpi.device:
+                names = [io.name for io in device]
+                lines.append(f"  {device.name} (positie {device.position}): {', '.join(names)}")
+        except Exception:
+            lines.append("  " + ", ".join(io.name for io in self._rpi.io))
+        return "\n".join(lines)
 
     def bus_cycle_ms(self) -> float | None:
         """Hoe vaak de RevPi zijn uitgangen echt naar de klemmen stuurt (in ms).
@@ -78,6 +93,11 @@ class RevPiPins:
 
     def write(self, name: str, value: bool) -> None:
         self._rpi.io[name].value = bool(value)
+
+    def read_value(self, name: str) -> int:
+        """Lees een analoge ingang (AIO), bijv. InputValue_1. Standaard in mV of µA."""
+        self._rpi.readprocimg()
+        return int(self._rpi.io[name].value)
 
     def flush(self) -> None:
         self._rpi.writeprocimg()

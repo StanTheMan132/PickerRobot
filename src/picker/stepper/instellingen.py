@@ -12,7 +12,35 @@ Na het aanpassen: opslaan en het testscript opnieuw starten.
 
 # "positie"        = van startpositie (0 mm) langs de POSITIES en terug  (zie TEST 2)
 # "heen-en-terug"  = rondjes of pulsen heen, wachten, terug             (zie TEST 1)
-WELKE_TEST = "positie"
+# "trilmotor"      = trilmotor een paar keer aan en uit                  (zie TEST 3)
+WELKE_TEST = "trilmotor"  # "positie" / "heen-en-terug" / "trilmotor"
+
+
+# =============================================================================
+#  TEST 3: TRILMOTOR AAN / UIT   (WELKE_TEST = "trilmotor")
+# =============================================================================
+
+# Verloop van de test:
+#   1. Trilmotor TRIL_AAN_TIJD seconden AAN
+#   2. Trilmotor TRIL_UIT_TIJD seconden UIT
+#   3. Stap 1 en 2 herhalen, in totaal TRIL_HERHALINGEN keer
+#   4. Trilmotor uit (gebeurt ook altijd bij een fout, Ctrl+C of PLC-stop)
+# De stappenmotor doet bij deze test niets.
+
+# Klem waar de trilmotor (of zijn relais) op zit.
+TRIL_UITGANG = "O_3"
+
+# Hoeveel seconden de trilmotor per keer aan staat.
+TRIL_AAN_TIJD = 1
+
+# Hoeveel seconden de trilmotor uit staat tussen twee keer aan.
+TRIL_UIT_TIJD = 2
+
+# Hoe vaak aan en uit. 1 = één keer aan en weer uit.
+TRIL_HERHALINGEN = 1
+
+# Gaat de trilmotor juist AAN als de uitgang UIT staat? Zet dan op False.
+TRIL_AAN_ALS_UITGANG_AAN = True
 
 
 # =============================================================================
@@ -61,7 +89,7 @@ WACHTTIJD_OP_POSITIE = 2
 HEEN_RICHTING = "links"
 
 # Hoeveel rondjes heen.
-HEEN_RONDJES = 0.1
+HEEN_RONDJES = 20
 
 # Hoeveel seconden de motor stilstaat voordat hij terugdraait.
 WACHTTIJD = 3
@@ -82,7 +110,7 @@ TERUG_RONDJES = HEEN_RONDJES
 # -----------------------------------------------------------------------------
 
 # Hoeveel pulsen heen.
-HEEN_PULSEN = 50
+HEEN_PULSEN = None  
 
 # Hoeveel pulsen terug.
 # "= HEEN_PULSEN" betekent: precies even ver terug. Wil je een ander aantal?
@@ -101,13 +129,13 @@ PULSEN_PER_RONDJE = 400
 # Hoe snel de motor draait, in pulsen per seconde.
 # Maximum = 1000 / (2 x PULS_LENGTE_MS). Met PULS_LENGTE_MS = 20 is dat 25.
 # Voorbeeld: 20 pulsen/s bij 400 pulsen per rondje = 1 rondje in 20 seconden.
-SNELHEID = 100
+SNELHEID = 50
 
 # Hoe lang één puls aan blijft (en daarna minstens even lang uit), in milliseconden.
 # De RevPi stuurt zijn uitgangen maar eens per "buscyclus" naar de klemmen.
 # Een kortere puls dan dat komt NOOIT bij de driver aan: de motor staat dan stil.
 # Het script meet de buscyclus bij het starten en waarschuwt als dit te kort is.
-PULS_LENGTE_MS = 5
+PULS_LENGTE_MS = 10
 
 
 # Hoe lang het script wacht na het omzetten van de richting (DIR), voordat de

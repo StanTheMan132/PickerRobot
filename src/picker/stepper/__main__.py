@@ -8,6 +8,7 @@ Starten (op de RevPi):
 De tests:
     "heen-en-terug"  -> heen_terug.py  (rondjes of pulsen heen, wachten, terug)
     "positie"        -> positie.py     (van 0 mm langs de POSITIES en terug)
+    "trilmotor"      -> trilmotor.py   (trilmotor een paar keer aan en uit)
 """
 
 from __future__ import annotations
@@ -20,8 +21,12 @@ def main() -> None:
         from .positie import main as run_test
     elif cfg.WELKE_TEST == "heen-en-terug":
         from .heen_terug import main as run_test
+    elif cfg.WELKE_TEST == "trilmotor":
+        from .trilmotor import main as run_test
     else:
-        raise SystemExit(f'WELKE_TEST moet "positie" of "heen-en-terug" zijn, niet {cfg.WELKE_TEST!r}.')
+        raise SystemExit(
+            f'WELKE_TEST moet "positie", "heen-en-terug" of "trilmotor" zijn, niet {cfg.WELKE_TEST!r}.'
+        )
     run_test()
 
 
