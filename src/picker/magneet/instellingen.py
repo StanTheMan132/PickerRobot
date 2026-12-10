@@ -43,7 +43,7 @@ MAGNEET_UITGANG = "O_1"
 
 # Hoeveel seconden de magneet UIT staat tussen twee stappen (voor beide tests).
 # Gebruik deze tijd om een nieuw onderdeel / gewicht klaar te leggen.
-UIT_TIJD = 3
+UIT_TIJD = 5
 
 # Hoe vaak de hele test herhaald wordt (voor beide tests). 1 = één keer.
 HERHALINGEN = 1
@@ -63,7 +63,7 @@ HERHALINGEN = 1
 #   4. Magneet uit (gebeurt ook altijd bij een fout, Ctrl+C of PLC-stop).
 
 # Sterktes in procent (0-100), in deze volgorde.
-STERKTES = [100, 80, 60, 40, 30, 20]
+STERKTES = [100, 50, 30, 20]
 
 # Hoeveel seconden de magneet per sterkte aan staat.
 AAN_TIJD = 5
