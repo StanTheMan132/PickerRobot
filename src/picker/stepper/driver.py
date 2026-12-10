@@ -94,6 +94,10 @@ class RevPiPins:
     def write(self, name: str, value: bool) -> None:
         self._rpi.io[name].value = bool(value)
 
+    def write_value(self, name: str, value: int) -> None:
+        """Zet een getal klaar op een uitgang van meer dan 1 bit, bijv. PWM_1 (0-100 %)."""
+        self._rpi.io[name].value = int(value)
+
     def read_value(self, name: str) -> int:
         """Lees een analoge ingang (AIO), bijv. InputValue_1. Standaard in mV of µA."""
         self._rpi.readprocimg()
