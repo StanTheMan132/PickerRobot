@@ -20,6 +20,13 @@ class VisionConfig:
 
 
 @dataclass(frozen=True)
+class HmiConfig:
+    enabled: bool
+    host: str
+    port: int
+
+
+@dataclass(frozen=True)
 class RunConfig:
     recipe: str
 
@@ -32,8 +39,10 @@ class MachineConfig:
     cycletime_ms: int
     log_level: str
     vision: VisionConfig
+    hmi: HmiConfig
     run: RunConfig
     root: Path
+    config_dir: Path  # folder that holds machine.toml, io_map.toml and recipes/
 
 
 def load_config(path: str | Path) -> MachineConfig:
@@ -51,6 +60,7 @@ def load_config(path: str | Path) -> MachineConfig:
     if v.get("kind") not in ("stub", "tcp"):
         raise ConfigError(f"{path}: vision.kind must be 'stub' or 'tcp', got {v.get('kind')!r}")
     r = d.get("run", {})
+    h = d.get("hmi", {})
 
     def resolve(p: str | None) -> str | None:
         if mode != "sim" or not p:
@@ -69,6 +79,12 @@ def load_config(path: str | Path) -> MachineConfig:
             port=int(v.get("port", 0)),
             timeout_s=float(v.get("timeout_s", 5.0)),
         ),
+        hmi=HmiConfig(
+            enabled=bool(h.get("enabled", False)),
+            host=str(h.get("host", "0.0.0.0")),
+            port=int(h.get("port", 502)),
+        ),
         run=RunConfig(recipe=str(r.get("recipe", "example"))),
         root=root,
+        config_dir=path.parent,
     )

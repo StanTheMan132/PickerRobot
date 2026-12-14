@@ -1,8 +1,9 @@
-"""One I/O cycle: read operator commands, then tick every state machine."""
+"""One I/O cycle: read operator commands (buttons and HMI), tick the state machine(s), write HMI status."""
 
 from __future__ import annotations
 
 from .context import Commands
+from .hmi.koppeling import lees_commandos, schrijf_status
 
 BUTTONS = {"start": "start_btn", "stop": "stop_btn", "reset": "reset_btn"}
 
@@ -25,5 +26,12 @@ class Cycle:
                 "AXIS_FAULT", "stepper driver reports a fault", active=lambda c: c.signals.inp("axis_fault")
             )
 
+        if self.ctx.hmi is not None:
+            lees_commandos(self.ctx)
+
         for m in self.machines:
             m.tick(self.ctx)
+        self.ctx.devices.tick()  # stepper pulses
+
+        if self.ctx.hmi is not None and self.machines:
+            schrijf_status(self.ctx, self.machines[0].current.name)

@@ -1,5 +1,6 @@
 {
   "name": "example",
+  "bags": 2,
   "items": [
     {"part_type": "M8x40_bolt", "count": 4, "bin": 1, "vision_profile": "M8x40_bolt"},
     {"part_type": "M8_nut", "count": 4, "bin": 2, "vision_profile": "M8_nut"},

@@ -1,17 +1,28 @@
-# Logical signal name -> piCtory I/O name (RevPi DIO defaults I_1..I_14 / O_1..O_14).
+# Logical signal name -> piCtory I/O name (RevPi DIO: I_1..I_14 / O_1..O_14).
 # State and device code only uses the names on the left.
-# Placeholder wiring: update when the electrical schematic is final.
+#
+# Outputs that were tested with the test programs (same terminals as there):
+#   magnet   O_1    picker/magneet/instellingen.py   MAGNEET_UITGANG
+#   vibrate  O_3    picker/stepper/instellingen.py   TRIL_UITGANG
+#   valve_main O_4  picker/kleppen/instellingen.py   MAIN_KLEP_UITGANG
+#   valve_z  O_5    picker/kleppen/instellingen.py   "klep 1"
+#   x_*  O_12..O_14 picker/stepper/instellingen.py   STEP/DIR/ENABLE_UITGANG
+# The rest is still placeholder wiring: update when the electrical schematic is final.
+#
+# NOTE: the DIO has 14 outputs and they are all in use. The Y stepper (and the
+# other valves) need a second DIO module. Until then the y_* lines stay commented
+# out and the Y axis does nothing (the log says so).
 
 [inputs]
 estop_ok = "I_1"      # E-stop safety relay feedback, True = OK
 start_btn = "I_2"
 stop_btn = "I_3"
 reset_btn = "I_4"
-endstop_x = "I_5"
-endstop_y = "I_6"
+endstop_x = "I_5"     # X at its home end
+endstop_y = "I_6"     # Y at its home end
 axis_x_ready = "I_7"  # stepper driver X in position
 axis_y_ready = "I_8"  # stepper driver Y in position
-axis_fault = "I_9"    # any stepper driver fault
+axis_fault = "I_9"    # any stepper driver fault (ALM)
 z_up = "I_10"
 z_down = "I_11"
 plate_level = "I_12"
@@ -19,13 +30,19 @@ bag_present = "I_13"
 
 [outputs]
 magnet = "O_1"
-vibrate = "O_2"
-tilt = "O_3"
-valve_z = "O_4"
-valve_blow = "O_5"
-valve_seal = "O_6"
-bag_feed = "O_7"
-axis_home = "O_8"
+tilt = "O_2"
+vibrate = "O_3"
+valve_main = "O_4"    # main valve: air on the valve block
+valve_z = "O_5"       # Z cylinder ("klep 1")
+valve_blow = "O_6"
+valve_seal = "O_7"
+bag_feed = "O_8"
 light_red = "O_9"
 light_yellow = "O_10"
 light_green = "O_11"
+x_step = "O_12"       # PUL on the CL57Y of X
+x_dir = "O_13"        # DIR on the CL57Y of X
+x_enable = "O_14"     # ENA on the CL57Y of X
+# y_step = ""         # second DIO module
+# y_dir = ""
+# y_enable = ""

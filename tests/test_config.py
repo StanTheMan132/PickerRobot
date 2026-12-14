@@ -29,7 +29,8 @@ def write(tmp_path, text):
 def test_repo_machine_config_loads():
     cfg = load_config("config/machine.toml")
     assert cfg.mode == "sim"
-    assert cfg.cycletime_ms == 50
+    assert cfg.cycletime_ms == 10
+    assert cfg.hmi.enabled
     assert cfg.run.recipe == "example"
     assert cfg.vision.kind == "stub"
 
