@@ -46,5 +46,9 @@ class Signals:
         """Current value of an output (what we last wrote)."""
         return self._backend.read(self._outputs[name])
 
+    def has_output(self, name: str) -> bool:
+        """True if this logical output is in the io_map (optional outputs, e.g. the Y stepper)."""
+        return name in self._outputs
+
     def outputs(self) -> list[str]:
         return list(self._outputs)

@@ -10,13 +10,14 @@ CONFIG = ROOT / "config" / "machine.toml"
 def test_build_with_memory_backend():
     be = MemoryBackend(all_io_names())
     cycle, backend, ctx = build(CONFIG, backend=be)
+    assert ctx.recipe.name == "example"
     for _ in range(3):
         cycle.step()
     assert backend is be
-    assert ctx.recipe.name == "example"
-    assert [m.name for m in cycle.machines] == ["machine", "vision", "bag"]
-    # E-stop contact open in an all-False I/O table -> main machine in NOODSTOP
-    assert cycle.machines[0].current.name == "NOODSTOP"
+    assert ctx.recipe is None  # GESTOPT discards the recipe
+    assert [m.name for m in cycle.machines] == ["machinecyclus"]
+    # E-stop contact open in an all-False I/O table -> GESTOPT
+    assert cycle.machines[0].current.name == "GESTOPT"
     assert be.read(io("light_red"))
 
 

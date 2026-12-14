@@ -1,4 +1,4 @@
 from .machine import GlobalCheck, StateMachine, TransitionError
-from .state import State
+from .state import FunctionState, State
 
-__all__ = ["GlobalCheck", "State", "StateMachine", "TransitionError"]
+__all__ = ["FunctionState", "GlobalCheck", "State", "StateMachine", "TransitionError"]

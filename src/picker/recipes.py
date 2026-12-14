@@ -9,6 +9,7 @@ from pathlib import Path
 MIN_COUNT = 1
 MAX_COUNT = 25
 FIELDS = {"part_type": str, "count": int, "bin": int, "vision_profile": str}
+MIN_BAGS = 1
 
 
 class RecipeError(Exception):
@@ -21,12 +22,18 @@ class RecipeItem:
     count: int
     bin: int
     vision_profile: str
+    # From the HMI; recipe files may leave them out.
+    gripper_type: int = 0
+    magnet_percent: int = 100
+    vibrate_s: float | None = None  # None = TRILDUUR from machinecyclus/instellingen.py
 
 
 @dataclass(frozen=True)
 class Recipe:
     name: str
     items: tuple[RecipeItem, ...]
+    bags: int = 1  # N: how many bags the recipe asks for
+    bag_length_mm: int | None = None
 
 
 def load_recipe(path: str | Path) -> Recipe:
@@ -56,4 +63,13 @@ def load_recipe(path: str | Path) -> Recipe:
             raise RecipeError(f"{where}: field 'count' must be {MIN_COUNT}..{MAX_COUNT}, got {raw['count']}")
         out.append(RecipeItem(**{f: raw[f] for f in FIELDS}))
 
-    return Recipe(name=str(data.get("name", path.stem)), items=tuple(out))
+    bags = data.get("bags", 1)
+    if not isinstance(bags, int) or isinstance(bags, bool) or bags < MIN_BAGS:
+        raise RecipeError(f"{path.name}: field 'bags' must be an int >= {MIN_BAGS}, got {bags!r}")
+
+    return Recipe(name=str(data.get("name", path.stem)), items=tuple(out), bags=bags)
+
+
+def recipe_path(config, name: str | None = None) -> Path:
+    """Path of a recipe file: config/recipes/<name>.json (default: the one in machine.toml)."""
+    return config.config_dir / "recipes" / f"{name or config.run.recipe}.json"

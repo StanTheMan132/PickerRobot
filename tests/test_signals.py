@@ -46,7 +46,7 @@ def test_outputs_lists_logical_names():
 def test_repo_io_map_loads():
     inputs, outputs = load_io_map("config/io_map.toml")
     assert len(inputs) == 13
-    assert len(outputs) == 11
+    assert len(outputs) == 14
     assert inputs["estop_ok"] == "I_1"
 
 

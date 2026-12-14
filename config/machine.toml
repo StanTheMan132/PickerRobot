@@ -3,7 +3,9 @@
 mode = "sim"
 procimg = "pictory/sim.img"
 configrsc = "pictory/sim.rsc"
-cycletime_ms = 50
+# 10 ms: the stepper gets one edge per cycle, so max 1000 / (2 x 10) = 50 steps/s
+# (same as SNELHEID in the stepper test). Check that the RevPi keeps up (log warnings).
+cycletime_ms = 10
 log_level = "INFO"
 
 [vision]
@@ -12,6 +14,14 @@ host = "192.168.0.20"
 port = 5000
 timeout_s = 5.0
 
-# Until there is an HMI: which recipe to load.
+# HMI touchscreen over Modbus TCP. The RevPi is the server, the HMI the client.
+# Register list: src/picker/hmi/registers.py.
+# enabled = true: the recipe comes from the HMI. false: from [run] below.
+[hmi]
+enabled = true
+host = "0.0.0.0"       # listen on every network port of the RevPi
+port = 502             # standard Modbus TCP port
+
+# Without an HMI (hmi.enabled = false): which recipe to load.
 [run]
 recipe = "example"

@@ -9,11 +9,19 @@ def test_safe_off_clears_every_output_and_shows_red(ctx, backend):
     assert on == ["light_red"]
 
 
-def test_gantry_homed_needs_both_endstops(ctx, backend):
+def test_gantry_homed_needs_both_axes(ctx, backend):
+    # X is a stepper (in io_map): homed after homing to its endstop.
+    # Y is not wired yet: only its endstop input counts.
+    g = ctx.devices.gantry
+    assert g.x is not None and g.y is None
     backend.set_input(io("endstop_x"), True)
-    assert not ctx.devices.gantry.is_homed()
     backend.set_input(io("endstop_y"), True)
-    assert ctx.devices.gantry.is_homed()
+    assert not g.is_homed()  # X not homed yet
+    g.home()
+    ctx.devices.tick()
+    assert g.is_homed()
+    backend.set_input(io("endstop_y"), False)
+    assert not g.is_homed()
 
 
 def test_gantry_done_needs_both_axes_ready(ctx, backend):

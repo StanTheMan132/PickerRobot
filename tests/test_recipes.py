@@ -22,6 +22,7 @@ def test_example_recipe_loads():
     assert r.name == "example"
     assert len(r.items) == 3
     assert r.items[0].count == 4
+    assert r.bags == 2
 
 
 @pytest.mark.parametrize("count", [0, 26, 2.5, "4", True])
@@ -54,3 +55,13 @@ def test_invalid_json_raises(tmp_path):
     p.write_text("{nope")
     with pytest.raises(RecipeError, match="r.json"):
         load_recipe(p)
+
+
+def test_bags_defaults_to_one(tmp_path):
+    assert load_recipe(write(tmp_path, {"name": "x", "items": [item()]})).bags == 1
+
+
+@pytest.mark.parametrize("bags", [0, -1, 1.5, "2", True])
+def test_bad_bags_raises(tmp_path, bags):
+    with pytest.raises(RecipeError, match="bags"):
+        load_recipe(write(tmp_path, {"name": "x", "bags": bags, "items": [item()]}))

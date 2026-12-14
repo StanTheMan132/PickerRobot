@@ -29,3 +29,30 @@ class State:
 
     def __repr__(self) -> str:
         return f"<State {self.name}>"
+
+
+class FunctionState(State):
+    """A state built from plain functions instead of a subclass.
+
+        FunctionState("IDLE", {"RECEPT_INVOEREN"}, do=do_idle, entry=entry_idle)
+
+    ``entry(ctx)``, ``do(ctx, t)`` and ``exit(ctx)`` work as in ``State``.
+    """
+
+    def __init__(self, name, targets, do=None, entry=None, exit=None) -> None:
+        self.name = name
+        self.targets = frozenset(targets)
+        self._do = do
+        self._entry = entry
+        self._exit = exit
+
+    def entry(self, ctx) -> None:
+        if self._entry:
+            self._entry(ctx)
+
+    def do(self, ctx, t: float) -> str | None:
+        return self._do(ctx, t) if self._do else None
+
+    def exit(self, ctx) -> None:
+        if self._exit:
+            self._exit(ctx)

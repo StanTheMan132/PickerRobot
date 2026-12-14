@@ -1,7 +1,4 @@
-"""Shared data for all state machines (machine, vision, bag).
-
-Machines talk to each other only through fields here.
-"""
+"""Shared data for the state machine: config, I/O, recipe, fault and cycle variables."""
 
 from __future__ import annotations
 
@@ -25,6 +22,23 @@ class Commands:
     reset: bool = False
 
 
+@dataclass
+class CyclusData:
+    """Variables of the machine cycle (see picker.machinecyclus)."""
+
+    i: int = 0  # index of the part (recipe item) being picked now
+    n: int = 0  # bags finished
+    pogingen: int = 0  # pick attempts for part i (vision count was wrong)
+    stap: str = ""  # sub-step inside a state, e.g. "omlaag" / "grijpen" / "omhoog"
+    stap_start: float = 0.0  # time in state when the sub-step began
+    vision_id: int | None = None  # request-id of the running vision count
+    ronde: int = 0  # round-id sent to vision, counts up every count
+    start_tijd: float | None = None  # time.monotonic() when production started
+    pauze_gevraagd: bool = False  # HMI: pause once the current bag is done
+    stop_na_zakje: bool = False  # HMI: stop once the current bag is done
+    meldingen: set[str] = field(default_factory=set)  # log messages already shown (HANDMATIG)
+
+
 @dataclass(frozen=True)
 class Fault:
     code: str
@@ -42,14 +56,15 @@ class Context:
     signals: Signals
     devices: Any  # picker.devices.Devices
     vision: Any  # picker.vision.VisionClient
-    recipe: Recipe
+    recipe: Recipe | None = None  # None = no (valid) recipe loaded
     fault: Fault | None = None
     cmd: Commands = field(default_factory=Commands)
-    # vision module hand-off: set scan_request to a profile, read last_scan when done
+    cyclus: CyclusData = field(default_factory=CyclusData)
+    hmi: Any = None  # picker.hmi.Registerbank, None = no HMI
+    # vision module hand-off (picker.states.vision): set scan_request to a profile, read last_scan when done
     scan_request: str | None = None
     request_id: int | None = None
     last_scan: Any = None  # picker.vision.ScanResult
-    # TODO: add the data your states share here (current part type, counters, bag flags, ...)
 
     def raise_fault(self, code: str, message: str = "", active: Callable[[Any], bool] | None = None) -> None:
         """Set a fault. The first fault wins until it is reset."""

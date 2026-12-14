@@ -182,3 +182,18 @@ def test_safe_state_left_only_via_its_do():
     states["FOUT"].next = "HOMEN"
     sm.tick(None)
     assert sm.current.name == "HOMEN"
+
+
+def test_function_state_calls_functions():
+    from picker.engine import FunctionState
+
+    log = []
+    a = FunctionState("A", {"B"}, do=lambda c, t: "B", entry=lambda c: log.append("in A"), exit=lambda c: log.append("out A"))
+    b = FunctionState("B", set())
+    sm = make([a, b])
+    sm.tick(None)
+    sm.tick(None)
+    assert sm.current.name == "B"
+    assert log == ["in A", "out A"]
+    sm.tick(None)  # B has no do: stays
+    assert sm.current.name == "B"
