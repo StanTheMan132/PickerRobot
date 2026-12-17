@@ -7,8 +7,9 @@ Na het aanpassen: opslaan en start_kleppen.py opnieuw starten.
 
 # Welke test start start_kleppen.py?
 #   "kleppen" -> kleppen één voor één aan en uit   (aansturen.py)
-#   "druk"    -> drukmeter uitlezen via de analoge module (druk.py), zie onderaan
-WELKE_TEST = "druk"  # "kleppen" of "druk"
+#   "druk"    -> drukmeter uitlezen via de analoge module (druk.py)
+#   "vullen"  -> lucht geven tot STOP_BIJ_BAR, dan alles uit (vullen.py), zie onderaan
+WELKE_TEST = "vullen"  # "kleppen", "druk" of "vullen"
 
 
 # =============================================================================
@@ -89,3 +90,47 @@ MEET_DUUR = 60
 
 # MAIN klep (MAIN_KLEP_UITGANG) aan het begin openzetten? Hij wordt nooit dichtgezet.
 DRUK_MAIN_KLEP_OPEN = True
+
+
+# =============================================================================
+#  TEST "vullen": LUCHT GEVEN TOT EEN INGESTELDE DRUK, DAN ALLES UIT
+# =============================================================================
+#
+# Gebruikt de drukmeter-instellingen hierboven (MEET_INGANG, MAX_DRUK_BAR, ...).
+# De MAIN klep staat altijd aan: deze test raakt hem niet aan.
+#
+# Verloop van de test:
+#   1. Heen en terug uit. Als EERST_ONTLUCHTEN: klep ONTLUCHT_TIJD s naar terug, zodat
+#      de oude druk wegloopt. Begindruk meten: moet onder START_MAX_BAR zijn (~0 bar).
+#   2. Aftellen.
+#   3. Klep naar heen: de druk loopt op.
+#      Zodra de druk STOP_BIJ_BAR haalt: heen en terug UIT.
+#      Na MAX_VUL_TIJD s nog niet gehaald? Ook alles uit, met een foutmelding.
+#   4. Nog NA_METEN s de druk printen.
+#
+# LET OP: dit is een dubbel aangestuurde klep. Spoel uit = de klep blijft staan
+# waar hij staat (hij gaat NIET vanzelf terug). Omdat de MAIN klep aan blijft, kan er
+# dan lucht blijven komen. KIJK bij het nameten of de druk echt stopt met stijgen.
+
+# Dubbel aangestuurde klep.                       CONTROLEER: bedrading
+VUL_KLEP_HEEN = "O_5"
+VUL_KLEP_TERUG = "O_7"
+
+# Aan het begin de klep eerst even naar terug, zodat de oude druk wegloopt?
+EERST_ONTLUCHTEN = True
+ONTLUCHT_TIJD = 2  # s
+
+# Bij deze druk (bar) gaat alles uit.
+STOP_BIJ_BAR = 6
+
+# Veiligheid: na zoveel seconden vullen gaat alles uit, ook als STOP_BIJ_BAR niet gehaald is.
+MAX_VUL_TIJD = 10
+
+# De begindruk moet hieronder liggen, anders start de test niet.
+START_MAX_BAR = 1.0
+
+# Om de hoeveel seconden de druk gelezen wordt tijdens het vullen. Kleiner = preciezer stoppen.
+VUL_MEET_INTERVAL = 0.002
+
+# Na het uitzetten nog zoveel seconden de druk printen. 0 = niet.
+NA_METEN = 5
