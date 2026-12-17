@@ -22,13 +22,13 @@ KNOP_WERKING = "vasthouden"
 OP_INGANG = ["O_4", "O_7"]
 
 # Uitgangen op tijd (O_6 = de trilmotor). [] = geen.
-OP_TIJD = []
+OP_TIJD = ["O_6"]
 
 # Hoeveel seconden OP_TIJD aan staat.
-AAN_TIJD = 5
+AAN_TIJD = 3
 
 # Hoeveel seconden OP_TIJD uit staat.
-UIT_TIJD = 5
+UIT_TIJD = 7
 
 # Hoe vaak (in seconden) de knop gelezen wordt. Kleiner = sneller reageren.
 KIJK_INTERVAL = 0.05
