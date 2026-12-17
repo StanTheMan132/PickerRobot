@@ -12,7 +12,7 @@ Na het aanpassen: opslaan en het testscript opnieuw starten.
 
 # "positie"        = van startpositie (0 mm) langs de POSITIES en terug  (zie TEST 2)
 # "heen-en-terug"  = rondjes of pulsen heen, wachten, terug             (zie TEST 1)
-WELKE_TEST = "positie"
+WELKE_TEST = "heen-en-terug"
 
 
 # =============================================================================
@@ -101,13 +101,13 @@ PULSEN_PER_RONDJE = 400
 # Hoe snel de motor draait, in pulsen per seconde.
 # Maximum = 1000 / (2 x PULS_LENGTE_MS). Met PULS_LENGTE_MS = 20 is dat 25.
 # Voorbeeld: 20 pulsen/s bij 400 pulsen per rondje = 1 rondje in 20 seconden.
-SNELHEID = 100
+SNELHEID = 62
 
 # Hoe lang één puls aan blijft (en daarna minstens even lang uit), in milliseconden.
 # De RevPi stuurt zijn uitgangen maar eens per "buscyclus" naar de klemmen.
 # Een kortere puls dan dat komt NOOIT bij de driver aan: de motor staat dan stil.
 # Het script meet de buscyclus bij het starten en waarschuwt als dit te kort is.
-PULS_LENGTE_MS = 5
+PULS_LENGTE_MS = 8
 
 
 # Hoe lang het script wacht na het omzetten van de richting (DIR), voordat de
