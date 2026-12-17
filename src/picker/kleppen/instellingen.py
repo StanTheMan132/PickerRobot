@@ -118,19 +118,19 @@ VUL_KLEP_TERUG = "O_7"
 
 # Aan het begin de klep eerst even naar terug, zodat de oude druk wegloopt?
 EERST_ONTLUCHTEN = True
-ONTLUCHT_TIJD = 2  # s
+ONTLUCHT_TIJD = 3  # s
 
 # Bij deze druk (bar) gaat alles uit.
-STOP_BIJ_BAR = 6
+STOP_BIJ_BAR = 4
 
 # Veiligheid: na zoveel seconden vullen gaat alles uit, ook als STOP_BIJ_BAR niet gehaald is.
 MAX_VUL_TIJD = 10
 
 # De begindruk moet hieronder liggen, anders start de test niet.
-START_MAX_BAR = 1.0
+START_MAX_BAR = 3.0
 
 # Om de hoeveel seconden de druk gelezen wordt tijdens het vullen. Kleiner = preciezer stoppen.
-VUL_MEET_INTERVAL = 0.002
+VUL_MEET_INTERVAL = 0.01
 
 # Na het uitzetten nog zoveel seconden de druk printen. 0 = niet.
 NA_METEN = 5

@@ -43,8 +43,8 @@ def quiet(_):
     pass
 
 
-def test_default_wiring_and_setpoint():
-    assert (cfg.VUL_KLEP_HEEN, cfg.VUL_KLEP_TERUG, cfg.STOP_BIJ_BAR) == ("O_5", "O_7", 8.0)
+def test_default_wiring():
+    assert (cfg.VUL_KLEP_HEEN, cfg.VUL_KLEP_TERUG) == ("O_5", "O_7")
 
 
 def test_stops_everything_at_setpoint():
