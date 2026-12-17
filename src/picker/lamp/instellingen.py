@@ -20,7 +20,7 @@ GEEL = "O_9"
 GROEN = "O_8"
 
 # Hoe vaak de hele test herhaald wordt. 1 = één keer.
-HERHALINGEN = 3
+HERHALINGEN = 5
 
 
 # =============================================================================
@@ -34,10 +34,10 @@ HERHALINGEN = 3
 KLEUREN = ["rood", "geel", "groen"]
 
 # Hoeveel seconden een kleur aan staat.
-AAN_TIJD = 2
+AAN_TIJD = 1
 
 # Hoeveel seconden alles uit staat tussen twee kleuren.
-UIT_TIJD = 0.5
+UIT_TIJD = 0.2
 
 
 # =============================================================================
